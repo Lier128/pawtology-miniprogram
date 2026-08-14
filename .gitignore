@@ -1,0 +1,11 @@
+node_modules
+dist
+.temp
+.swc
+.eslintcache
+.DS_Store
+*.log
+src/config/env.js
+cloudfunctions/*/config.json
+cloudbaserc.json
+project.private.config.json

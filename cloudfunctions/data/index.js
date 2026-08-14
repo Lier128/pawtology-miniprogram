@@ -1,0 +1,90 @@
+const cloud = require('wx-server-sdk')
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
+
+const SUPABASE_URL = process.env.SUPABASE_URL
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+async function supabase (path, options = {}) {
+  const res = await fetch(SUPABASE_URL + path, {
+    method: options.method || 'GET',
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: 'Bearer ' + SERVICE_KEY,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined
+  })
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '')
+    throw new Error('DB HTTP ' + res.status + ' ' + detail.slice(0, 160))
+  }
+  return res.json()
+}
+
+async function getUserId (openid) {
+  const rows = await supabase('/rest/v1/wx_users?select=id&openid=eq.' + encodeURIComponent(openid))
+  return (Array.isArray(rows) && rows[0] && rows[0].id) || null
+}
+
+async function firstRow (res) {
+  return Array.isArray(res) ? res[0] : res
+}
+
+exports.main = async (event = {}) => {
+  const { OPENID } = cloud.getWXContext()
+  const op = event.op
+  if (!OPENID || !op) return { ok: false, error: '参数不完整' }
+  try {
+    const userId = await getUserId(OPENID)
+    if (!userId) return { ok: false, error: '未登录' }
+    let data
+    switch (op) {
+      case 'getPets':
+        data = await supabase('/rest/v1/pets?select=*&user_id=eq.' + userId + '&order=created_at.desc')
+        break
+      case 'getFoods':
+        data = await supabase('/rest/v1/foods?select=*&order=name.asc')
+        break
+      case 'getHistory':
+        data = await supabase('/rest/v1/history?select=*&pet_id=eq.' + event.petId + '&order=checked_at.desc')
+        break
+      case 'createPet':
+        data = await firstRow(await supabase('/rest/v1/pets', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: { ...(event.input || {}), user_id: userId }
+        }))
+        break
+      case 'updatePet':
+        data = await firstRow(await supabase('/rest/v1/pets?id=eq.' + event.id, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: event.input || {}
+        }))
+        break
+      case 'deletePet':
+        await supabase('/rest/v1/pets?id=eq.' + event.id, { method: 'DELETE' })
+        data = { id: event.id }
+        break
+      case 'addHistory':
+        data = await firstRow(await supabase('/rest/v1/history', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: {
+            pet_id: event.petId,
+            food_names: event.foodNames || [],
+            results: event.results || {},
+            user_id: userId,
+            kind: event.kind || 'check'
+          }
+        }))
+        break
+      default:
+        return { ok: false, error: '未知操作: ' + op }
+    }
+    return { ok: true, data }
+  } catch (e) {
+    return { ok: false, error: e.message || '数据服务异常' }
+  }
+}

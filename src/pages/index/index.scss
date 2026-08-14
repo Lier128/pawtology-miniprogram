@@ -1,0 +1,42 @@
+.mh-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 20% 10%, #E9F8F8 0%, #F7FBFB 45%, #FFF1E6 100%);
+}
+
+.mh-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 40px;
+}
+
+.mh-title {
+  font-size: 32px;
+  font-weight: 800;
+  color: #125656;
+}
+
+.mh-sub {
+  margin-top: 8px;
+  font-size: 15px;
+  color: #6E9B9B;
+}
+
+.mh-btn {
+  width: 72%;
+  height: 48px;
+  line-height: 48px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F0813D, #E8722A);
+  color: #FFFFFF;
+  font-size: 17px;
+  font-weight: 700;
+  border: none;
+  box-shadow: 0 10px 20px rgba(232, 114, 42, 0.32);
+}

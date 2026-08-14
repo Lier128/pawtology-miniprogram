@@ -1,0 +1,75 @@
+import Taro from '@tarojs/taro'
+import { request } from './request'
+import { isGuest, currentUserId } from './auth'
+
+const cloudCall = async (name, data) => {
+  const res = await Taro.cloud.callFunction({ name, data })
+  const r = res && res.result
+  if (!r || r.ok === false) {
+    throw new Error((r && r.error) || '云函数调用失败')
+  }
+  return r.data
+}
+
+const arr = (v) => (Array.isArray(v) ? v : [])
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+
+const normalizePet = (p) => ({
+  ...p,
+  diseases: arr(p && p.diseases),
+  personality: arr(p && p.personality)
+})
+
+const normalizeHistory = (h) => ({
+  ...h,
+  food_names: arr(h && h.food_names),
+  results: obj(h && h.results)
+})
+
+// 游客模式：匿名直连 Supabase REST（RLS 只开放固定 user_id）
+const rest = {
+  getPets: async () => ((await request('/rest/v1/pets?select=*&order=created_at.desc')) || []).map(normalizePet),
+  getFoods: async () => (await request('/rest/v1/foods?select=*&order=name.asc')) || [],
+  getHistory: async (petId) => ((await request('/rest/v1/history?select=*&pet_id=eq.' + petId + '&order=checked_at.desc')) || []).map(normalizeHistory),
+  createPet: async (input) => {
+    const d = await request({ url: '/rest/v1/pets', method: 'POST', data: { ...input, user_id: currentUserId() }, header: { Prefer: 'return=representation' } })
+    return Array.isArray(d) ? d[0] : d
+  },
+  updatePet: async (id, input) => {
+    const d = await request({ url: '/rest/v1/pets?id=eq.' + id, method: 'PATCH', data: input, header: { Prefer: 'return=representation' } })
+    return Array.isArray(d) ? d[0] : d
+  },
+  deletePet: async (id) => {
+    await request({ url: '/rest/v1/pets?id=eq.' + id, method: 'DELETE' })
+  },
+  addHistory: async (petId, foodNames, results, kind) => {
+    const d = await request({
+      url: '/rest/v1/history',
+      method: 'POST',
+      data: { pet_id: petId, food_names: foodNames, results, user_id: currentUserId(), kind: kind || 'check' },
+      header: { Prefer: 'return=representation' }
+    })
+    return Array.isArray(d) ? d[0] : d
+  }
+}
+
+// 登录用户：云函数 data 代理（service role + 服务端取 user_id，客户端不传）
+const cloudApi = {
+  getPets: async () => ((await cloudCall('data', { op: 'getPets' })) || []).map(normalizePet),
+  getFoods: () => cloudCall('data', { op: 'getFoods' }),
+  getHistory: async (petId) => ((await cloudCall('data', { op: 'getHistory', petId })) || []).map(normalizeHistory),
+  createPet: (input) => cloudCall('data', { op: 'createPet', input }),
+  updatePet: (id, input) => cloudCall('data', { op: 'updatePet', id, input }),
+  deletePet: (id) => cloudCall('data', { op: 'deletePet', id }),
+  addHistory: (petId, foodNames, results, kind) => cloudCall('data', { op: 'addHistory', petId, foodNames, results, kind: kind || 'check' })
+}
+
+const useCloud = () => !isGuest() && !!Taro.cloud
+
+export function getPets () { return useCloud() ? cloudApi.getPets() : rest.getPets() }
+export function getFoods () { return useCloud() ? cloudApi.getFoods() : rest.getFoods() }
+export function getHistory (petId) { return useCloud() ? cloudApi.getHistory(petId) : rest.getHistory(petId) }
+export function createPet (input) { return useCloud() ? cloudApi.createPet(input) : rest.createPet(input) }
+export function updatePet (id, input) { return useCloud() ? cloudApi.updatePet(id, input) : rest.updatePet(id, input) }
+export function deletePet (id) { return useCloud() ? cloudApi.deletePet(id) : rest.deletePet(id) }
+export function addHistory (petId, foodNames, results, kind) { return useCloud() ? cloudApi.addHistory(petId, foodNames, results, kind) : rest.addHistory(petId, foodNames, results, kind) }
