@@ -27,7 +27,7 @@ export default function Index () {
       <Image className='lp-paw-img p3' src={pawLine} mode='aspectFit' />
 
       <View className='lp-hero'>
-        <View className='lp-logo'>🐾</View>
+        <Image className='lp-logo' src={pawLine} mode='aspectFit' />
         <View className='lp-name'>它食日记</View>
         <View className='lp-slogan'>毛孩子今天吃什么？</View>
         <View className='lp-sub'>先查一下，再喂它。黑名单直接拦，拿不准的交 AI 帮你分析。</View>
