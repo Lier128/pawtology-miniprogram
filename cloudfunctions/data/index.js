@@ -1,6 +1,7 @@
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
+const FIXED_USER_ID = '00000000-0000-0000-0000-000000000000'
 const SUPABASE_URL = process.env.SUPABASE_URL
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 
@@ -24,7 +25,9 @@ async function supabase (path, options = {}) {
 
 async function getUserId (openid) {
   const rows = await supabase('/rest/v1/wx_users?select=id&openid=eq.' + encodeURIComponent(openid))
-  return (Array.isArray(rows) && rows[0] && rows[0].id) || null
+  if (Array.isArray(rows) && rows[0] && rows[0].id) return rows[0].id
+  // 当前为游客模式：未建 wx_users 时使用共享档案库（与线上 H5 一致）
+  return FIXED_USER_ID
 }
 
 async function firstRow (res) {

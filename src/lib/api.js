@@ -64,7 +64,7 @@ const cloudApi = {
   addHistory: (petId, foodNames, results, kind) => cloudCall('data', { op: 'addHistory', petId, foodNames, results, kind: kind || 'check' })
 }
 
-const useCloud = () => !isGuest() && !!Taro.cloud
+const useCloud = () => !!Taro.cloud
 
 export function getPets () { return useCloud() ? cloudApi.getPets() : rest.getPets() }
 export function getFoods () { return useCloud() ? cloudApi.getFoods() : rest.getFoods() }
