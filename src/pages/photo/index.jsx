@@ -55,7 +55,25 @@ export default function Photo () {
       } catch (e) {}
       setPreview(path)
       setReport(null)
-    } catch (e) {}
+    } catch (e) {
+      const msg = (e && (e.errMsg || e.message)) || ''
+      if (/privacy|隐私/.test(msg)) {
+        const wxApi = typeof wx !== 'undefined' ? wx : Taro
+        Taro.showModal({
+          title: '需要先同意隐私保护指引',
+          content: '拍照分析需要用到相册/相机权限，请先阅读并同意《用户隐私保护指引》后再试。',
+          confirmText: '查看指引',
+          cancelText: '暂不',
+          success: (r) => {
+            if (r.confirm && typeof wxApi.openPrivacyContract === 'function') {
+              wxApi.openPrivacyContract({})
+            }
+          }
+        })
+      } else {
+        Taro.showToast({ title: msg ? msg.slice(0, 40) : '无法打开相册/相机，请检查权限', icon: 'none' })
+      }
+    }
   }
 
   const analyze = async () => {
