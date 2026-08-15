@@ -10,6 +10,8 @@ const FEATURES = [
   { icon: '📋', title: '历史记录', desc: '每次安检自动保存，按天回看，心里有数' }
 ]
 
+const goLegal = (type) => Taro.navigateTo({ url: '/pages/legal/index?type=' + type })
+
 export default function About () {
   return (
     <View className='mh-page'>
@@ -49,6 +51,21 @@ export default function About () {
         <Text className='mh-disclaimer-text'>
           AI 识别与分析结果仅供参考，不能替代兽医诊断。拿不准的食物请先查证再喂，出现异常请及时就医。
         </Text>
+      </View>
+
+      <View className='mh-section-title'>协议与隐私</View>
+      <View className='mh-card mh-legal'>
+        <View className='mh-legal-row' onClick={() => goLegal('policy')}>
+          <Text className='mh-legal-ico'>🛡️</Text>
+          <Text className='mh-legal-txt'>隐私政策</Text>
+          <Text className='mh-legal-arrow'>›</Text>
+        </View>
+        <View className='mh-legal-divider' />
+        <View className='mh-legal-row' onClick={() => goLegal('terms')}>
+          <Text className='mh-legal-ico'>📄</Text>
+          <Text className='mh-legal-txt'>用户协议</Text>
+          <Text className='mh-legal-arrow'>›</Text>
+        </View>
       </View>
 
       <View className='mh-foot'>Pawtology V0.8 · 2026</View>

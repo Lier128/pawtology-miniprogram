@@ -8,8 +8,10 @@ export default {
     'pages/photo/index',
     'pages/foods/index',
     'pages/profile/index',
-    'pages/about/index'
+    'pages/about/index',
+    'pages/legal/index'
   ],
+  __usePrivacyCheck__: true,
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#125656',

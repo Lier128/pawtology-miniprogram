@@ -107,6 +107,38 @@
   line-height: 1.7;
 }
 
+.mh-legal {
+  padding: 4px 16px;
+}
+
+.mh-legal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+}
+
+.mh-legal-ico {
+  font-size: 17px;
+}
+
+.mh-legal-txt {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0E4343;
+}
+
+.mh-legal-arrow {
+  font-size: 18px;
+  color: #8FB5B1;
+}
+
+.mh-legal-divider {
+  height: 1px;
+  background: #F0F4F4;
+}
+
 .mh-foot {
   text-align: center;
   font-size: 12px;

@@ -30,8 +30,20 @@ export function currentUserId () {
   return u && u.user_id ? u.user_id : FIXED_USER_ID
 }
 
-// 当前与线上 H5 一致为游客模式（共享档案库，数据走云函数）。
-// 微信账号体系（wx.login 静默登录）已就绪，后续启用时恢复调用 login 云函数即可。
+// 微信账号体系：登录成功使用独立档案；失败/未开通云开发时保持游客模式（共享档案库）
 export async function ensureLogin () {
+  const existing = getUser()
+  if (existing && existing.user_id && existing.user_id !== FIXED_USER_ID) return existing
+  try {
+    if (!Taro.cloud) return null
+    const res = await Taro.cloud.callFunction({ name: 'login' })
+    const r = res && res.result
+    if (r && r.ok && r.data && r.data.user_id) {
+      setUser({ user_id: r.data.user_id, nickname: r.data.nickname || '毛孩子家长' })
+      return r.data
+    }
+  } catch (e) {
+    // 云函数未部署/网络异常时静默降级为游客模式
+  }
   return null
 }
