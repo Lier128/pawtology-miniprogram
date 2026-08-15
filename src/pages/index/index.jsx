@@ -31,8 +31,14 @@ export default function Index () {
         <View className='lp-name'>它食日记</View>
         <View className='lp-slogan'>毛孩子今天吃什么？</View>
         <View className='lp-sub'>先查一下，再喂它。黑名单直接拦，拿不准的交 AI 帮你分析。</View>
+        <View className='lp-badges'>
+          <Text className='lp-badge'>🐾 免登录体验</Text>
+          <Text className='lp-badge'>🤖 AI 分析</Text>
+          <Text className='lp-badge'>⛔ 黑名单拦截</Text>
+        </View>
       </View>
 
+      <View className='lp-section'>结果怎么分？</View>
       <View className='lp-card'>
         {LEVELS.map((l, i) => (
           <View key={l.label} className={'lp-level' + (i < LEVELS.length - 1 ? ' has-line' : '')}>
@@ -45,6 +51,7 @@ export default function Index () {
         ))}
       </View>
 
+      <View className='lp-section'>数据放心查</View>
       <View className='lp-stats'>
         {STATS.map((s) => (
           <View key={s.label} className='lp-stat'>
