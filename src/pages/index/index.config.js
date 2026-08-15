@@ -1,3 +1,4 @@
 export default {
-  navigationBarTitleText: '它食日记'
+  navigationBarTitleText: '它食日记',
+  navigationStyle: 'custom'
 }
