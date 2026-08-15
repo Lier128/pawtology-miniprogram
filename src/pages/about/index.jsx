@@ -21,7 +21,7 @@ export default function About () {
 
       <View className='mh-hero'>
         <View className='mh-logo'>🐾</View>
-        <View className='mh-name'>毛孩食堂</View>
+        <View className='mh-name'>它食日记</View>
         <View className='mh-sub'>给毛孩子的每顿饭把关</View>
       </View>
 

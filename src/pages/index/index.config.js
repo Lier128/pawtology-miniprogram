@@ -1,3 +1,3 @@
 export default {
-  navigationBarTitleText: '毛孩食堂'
+  navigationBarTitleText: '它食日记'
 }

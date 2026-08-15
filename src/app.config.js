@@ -13,7 +13,7 @@ export default {
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#125656',
-    navigationBarTitleText: '毛孩食堂',
+    navigationBarTitleText: '它食日记',
     navigationBarTextStyle: 'white'
   }
 }
