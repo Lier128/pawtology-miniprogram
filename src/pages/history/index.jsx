@@ -3,15 +3,10 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { getFoods, getHistory, getPets } from '../../lib/api'
 import { filterHistoryByRange, groupHistoryByDay } from '../../lib/history'
+import ResultSheet from '../../components/ResultSheet'
 import './index.scss'
 
 const RANGES = ['近7天', '近30天', '全部']
-const LEVEL_ORDER = { red: 0, yellow: 1, green: 2 }
-const LEVEL_META = {
-  red: { label: '🔴 禁止', color: '#D64545', bg: '#FEF0EC' },
-  yellow: { label: '🟡 谨慎', color: '#C97B1B', bg: '#FFF7E8' },
-  green: { label: '🟢 可吃', color: '#1F8A58', bg: '#EDF7F1' }
-}
 
 const summary = (results = {}) => {
   const g = Array.isArray(results.green) ? results.green.length : 0
@@ -36,7 +31,6 @@ export default function History () {
   const [records, setRecords] = useState([])
   const [foodMap, setFoodMap] = useState({})
   const [replay, setReplay] = useState(null)
-  const [openNotes, setOpenNotes] = useState({})
 
   const load = useCallback(() => {
     getPets().then((list) => {
@@ -60,11 +54,6 @@ export default function History () {
 
   const groups = groupHistoryByDay(filterHistoryByRange(records, range))
   const replayPet = pets.find((p) => p.id === petId) || null
-  const replayItems = replay
-    ? ['red', 'yellow', 'green']
-        .flatMap((level) => (replay.results && replay.results[level] || []).map((it) => ({ ...it, level })))
-        .sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level])
-    : []
 
   return (
     <View className='mh-page'>
@@ -121,32 +110,7 @@ export default function History () {
       </View>
 
       {replay && (
-        <View className='mh-mask'>
-          <View className='mh-sheet mh-result-sheet'>
-            <ScrollView scrollY className='mh-sheet-scroll'>
-              <View className='mh-sheet-title'>安检结果 · {replayPet ? replayPet.name : ''}（{fmtTime(replay.checked_at)}）</View>
-              {replayItems.map((it) => {
-                const meta = LEVEL_META[it.level]
-                return (
-                  <View key={it.name} className='mh-level' style={{ background: meta.bg }}>
-                    <Text className='mh-level-emoji'>{foodMap[it.name] || '🍽️'}</Text>
-                    <View className='mh-level-main'>
-                      <View className='mh-level-name'>
-                        {it.name} <Text style={{ color: meta.color, fontWeight: 800 }}>{meta.label}</Text>
-                      </View>
-                      {openNotes[it.name] && <View className='mh-level-reason'>{it.reason}</View>}
-                    </View>
-                    <Text className='mh-level-why' onClick={() => setOpenNotes((o) => ({ ...o, [it.name]: !o[it.name] }))}>
-                      看看为啥
-                    </Text>
-                  </View>
-                )
-              })}
-              <View className='mh-disclaimer'>AI 识别与建议仅供参考，拿不准的食物请先查证再喂。</View>
-              <Button className='mh-again-btn mh-full' onClick={() => setReplay(null)}>知道了</Button>
-            </ScrollView>
-          </View>
-        </View>
+        <ResultSheet record={replay} pet={replayPet} foodMap={foodMap} onClose={() => setReplay(null)} />
       )}
     </View>
   )

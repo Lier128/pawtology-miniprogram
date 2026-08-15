@@ -3,6 +3,7 @@ import { View, Text, Image, Button } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { deletePet, getFoods, getHistory, getPets } from '../../lib/api'
 import { ensureLogin, getUser } from '../../lib/auth'
+import ResultSheet from '../../components/ResultSheet'
 import './index.scss'
 
 const summary = (results = {}) => {
@@ -38,6 +39,7 @@ export default function PetList () {
   const [foodMap, setFoodMap] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [replay, setReplay] = useState(null)
 
   const load = useCallback(async () => {
     await ensureLogin()
@@ -249,7 +251,7 @@ export default function PetList () {
               const s = summary(h.results)
               const foodNames = Array.isArray(h.food_names) ? h.food_names : []
               return (
-                <View key={h.id} className='mh-card mh-recent' onClick={notReady}>
+                <View key={h.id} className='mh-card mh-recent' onClick={() => setReplay(h)}>
                   <View className='mh-recent-left'>
                     <View className='mh-recent-emoji'>{foodMap[foodNames[0]] || '🍽️'}</View>
                     <View className='mh-recent-count'>{foodNames.length} 项</View>
@@ -272,6 +274,10 @@ export default function PetList () {
           </View>
         )}
       </View>
+
+      {replay && (
+        <ResultSheet record={replay} pet={currentPet} foodMap={foodMap} onClose={() => setReplay(null)} />
+      )}
     </View>
   )
 }
