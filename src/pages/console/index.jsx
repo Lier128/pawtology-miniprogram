@@ -24,6 +24,12 @@ const fmtTime = (iso) => {
 
 const avatarOf = (type) => (type === '狗' ? dogAvatar : catAvatar)
 
+const ageText = (a) => {
+  if (a === null || a === undefined || a === '') return '年龄未知'
+  const t = String(a).trim()
+  return /^\d+(\.\d+)?$/.test(t) ? t + '岁' : t
+}
+
 export default function Console () {
   const router = Taro.getCurrentInstance().router
   const initialId = router && router.params && router.params.id
@@ -128,7 +134,7 @@ export default function Console () {
           : <Image className='mh-banner-avatar mh-banner-avatar-line' src={avatarOf(pet.type)} mode='aspectFit' />}
           <View className='mh-banner-main'>
             <View className='mh-banner-name'>{pet.name}</View>
-            <View className='mh-banner-meta'>{pet.breed} · {pet.age || '年龄未知'} · {pet.weight}kg</View>
+            <View className='mh-banner-meta'>{pet.breed} · {ageText(pet.age)} · {pet.weight}kg</View>
           </View>
           <View className='mh-banner-tag'>{pet.type === '狗' ? '🐶' : '🐱'}</View>
         </View>

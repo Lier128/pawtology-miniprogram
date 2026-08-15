@@ -31,6 +31,11 @@ const STEPS = [
   { key: 'avatar', q: '拍张好看的照片吧！', hint: '不传头像也能建档', required: false }
 ]
 
+const normalizeAge = (v) => {
+  const t = String(v == null ? '' : v).trim()
+  return /^\d+(\.\d+)?$/.test(t) ? t + '岁' : t
+}
+
 const EMPTY = { name: '', type: '', breed: '', age: '', weight: '', gender: '', diseases: [], personality: [] }
 
 export default function PetForm () {
@@ -153,7 +158,7 @@ export default function PetForm () {
         name: values.name.trim(),
         type: values.type,
         breed: values.breed.trim(),
-        age: values.age.trim() || undefined,
+        age: normalizeAge(values.age) || undefined,
         weight: Number(values.weight),
         gender: values.gender || '未设置',
         diseases: values.diseases,
@@ -232,7 +237,10 @@ export default function PetForm () {
 
           {cur.key === 'age' && (
             <View>
-              <Input className='ptw-input' placeholder='2岁 或 8个月' value={values.age} onInput={(e) => set('age', e.detail.value)} />
+              <View className='ptw-input-wrap'>
+                <Input className='ptw-input' placeholder='如 4岁 或 8个月（只填数字默认按岁）' value={values.age} onInput={(e) => set('age', e.detail.value)} />
+                {(values.age.trim() === '' || /^\d+(\.\d+)?$/.test(values.age.trim())) && <Text className='ptw-input-unit'>岁</Text>}
+              </View>
               <View className='ptw-suggest'>
                 {AGES.map((a) => (
                   <Text key={a} className={'ptw-sug' + (values.age === a ? ' active' : '')} onClick={() => set('age', a)}>{a}</Text>
@@ -243,7 +251,10 @@ export default function PetForm () {
 
           {cur.key === 'weight' && (
             <View>
-              <Input className='ptw-input' type='digit' placeholder='比如：12.5' value={values.weight} onInput={(e) => set('weight', e.detail.value)} />
+              <View className='ptw-input-wrap'>
+                <Input className='ptw-input' type='digit' placeholder='比如：12.5' value={values.weight} onInput={(e) => set('weight', e.detail.value)} />
+                <Text className='ptw-input-unit'>kg</Text>
+              </View>
               <View className='ptw-suggest'>
                 {WEIGHTS.map((w) => (
                   <Text key={w} className={'ptw-sug' + (String(w) === values.weight ? ' active' : '')} onClick={() => set('weight', String(w))}>{w}kg</Text>

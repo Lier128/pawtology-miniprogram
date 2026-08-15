@@ -116,6 +116,27 @@
   color: #0E4343;
 }
 
+.ptw-input-wrap {
+  position: relative;
+  margin-top: 26px;
+}
+
+.ptw-input-wrap .ptw-input {
+  margin-top: 0;
+  padding-right: 56px;
+}
+
+.ptw-input-unit {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  font-weight: 600;
+  color: #6E9B9B;
+  pointer-events: none;
+}
+
 .ptw-suggest {
   margin-top: 16px;
   display: flex;

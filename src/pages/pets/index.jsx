@@ -36,6 +36,12 @@ const goNewPet = () => {
 
 const avatarOf = (type) => (type === '狗' ? dogAvatar : catAvatar)
 
+const ageText = (a) => {
+  if (a === null || a === undefined || a === '') return '年龄未知'
+  const t = String(a).trim()
+  return /^\d+(\.\d+)?$/.test(t) ? t + '岁' : t
+}
+
 export default function PetList () {
   const [pets, setPets] = useState([])
   const [recent, setRecent] = useState([])
@@ -45,6 +51,7 @@ export default function PetList () {
   const [error, setError] = useState('')
   const [heroAvatar, setHeroAvatar] = useState(Math.random() < 0.5 ? dogAvatar : catAvatar)
   const [replay, setReplay] = useState(null)
+  const [expanded, setExpanded] = useState(false)
 
   const load = useCallback(async () => {
     await ensureLogin()
@@ -139,6 +146,38 @@ export default function PetList () {
   const goFoods = () => { Taro.navigateTo({ url: '/pages/foods/index' }) }
   const goProfile = () => { Taro.navigateTo({ url: '/pages/profile/index' }) }
 
+  const renderPet = (p) => (
+    <View key={p.id} className='mh-card mh-pet-card' onClick={goConsole} onLongPress={() => showMenu(p)}>
+      <View className='mh-pet-left'>
+        {p.avatar_url
+          ? <Image className='mh-avatar' src={p.avatar_url} mode='aspectFill' />
+          : <Image className='mh-avatar mh-avatar-line' src={avatarOf(p.type)} mode='aspectFit' />}
+      </View>
+      <View className='mh-pet-main'>
+        <View className='mh-pet-name-row'>
+          <Text className='mh-pet-name'>{p.name}</Text>
+          <Text className='mh-info-chip'>{p.type === '狗' ? '🐶 狗' : '🐱 猫'}</Text>
+        </View>
+        <View className='mh-pet-meta'>{p.breed} · {p.weight}kg</View>
+        <View className='mh-chip-row'>
+          <Text className='mh-info-chip'>🎂 {ageText(p.age)}</Text>
+          <Text className='mh-info-chip'>⚧ {p.gender || '未设置'}</Text>
+          <Text className='mh-info-chip'>⚖️ {p.weight}kg</Text>
+        </View>
+        {(Array.isArray(p.diseases) && p.diseases.length > 0) || (Array.isArray(p.personality) && p.personality.length > 0) ? (
+          <View className='mh-chip-row'>
+            {Array.isArray(p.diseases) && p.diseases.filter((d) => d !== '健康没毛病').slice(0, 3).map((d) => (
+              <Text key={d} className='mh-info-chip warm'>🩺 {d}</Text>
+            ))}
+            {Array.isArray(p.personality) && p.personality.slice(0, 3).map((t) => (
+              <Text key={t} className='mh-info-chip'>🎭 {t}</Text>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  )
+
   const user = getUser()
   const greeting = user && user.nickname ? user.nickname : '毛孩子家长'
 
@@ -156,57 +195,6 @@ export default function PetList () {
       </View>
 
       <View className='mh-body'>
-        <View className='mh-section-title'>我的宝贝</View>
-
-        {loading && <View className='mh-tip'>加载中…</View>}
-        {error && (
-          <View className='mh-card mh-empty'>
-            <Text>{error}</Text>
-            <Button className='mh-btn-mini' onClick={load}>重试</Button>
-          </View>
-        )}
-
-        {!loading && !error && pets.length === 0 && (
-          <View className='mh-card mh-empty'>
-            <Text className='paw'>🐾</Text>
-            <Text className='title'>还没有毛孩子档案</Text>
-            <Text className='desc'>三步开始：① 建一个档案 ② 选想喂的食物 ③ 看营养师结论</Text>
-            <Button className='mh-btn-primary' onClick={goNewPet}>+ 新建档案</Button>
-          </View>
-        )}
-
-        {pets.map((p) => (
-          <View key={p.id} className='mh-card mh-pet-card' onClick={goConsole} onLongPress={() => showMenu(p)}>
-            <View className='mh-pet-left'>
-              {p.avatar_url
-                ? <Image className='mh-avatar' src={p.avatar_url} mode='aspectFill' />
-                : <Image className='mh-avatar mh-avatar-line' src={avatarOf(p.type)} mode='aspectFit' />}
-            </View>
-            <View className='mh-pet-main'>
-              <View className='mh-pet-name-row'>
-                <Text className='mh-pet-name'>{p.name}</Text>
-                <Text className='mh-info-chip'>{p.type === '狗' ? '🐶 狗' : '🐱 猫'}</Text>
-              </View>
-              <View className='mh-pet-meta'>{p.breed} · {p.weight}kg</View>
-              <View className='mh-chip-row'>
-                <Text className='mh-info-chip'>🎂 {p.age || '年龄未知'}</Text>
-                <Text className='mh-info-chip'>⚧ {p.gender || '未设置'}</Text>
-                <Text className='mh-info-chip'>⚖️ {p.weight}kg</Text>
-              </View>
-              {(Array.isArray(p.diseases) && p.diseases.length > 0) || (Array.isArray(p.personality) && p.personality.length > 0) ? (
-                <View className='mh-chip-row'>
-                  {Array.isArray(p.diseases) && p.diseases.filter((d) => d !== '健康没毛病').slice(0, 3).map((d) => (
-                    <Text key={d} className='mh-info-chip warm'>🩺 {d}</Text>
-                  ))}
-                  {Array.isArray(p.personality) && p.personality.slice(0, 3).map((t) => (
-                    <Text key={t} className='mh-info-chip'>🎭 {t}</Text>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          </View>
-        ))}
-
         {currentPet && (
           <View>
             <View className='mh-section-title'>快捷服务</View>
@@ -254,7 +242,49 @@ export default function PetList () {
                 </View>
               </View>
             </View>
+          </View>
+        )}
 
+        <View className='mh-section-title'>我的宝贝</View>
+
+        {loading && <View className='mh-tip'>加载中…</View>}
+        {error && (
+          <View className='mh-card mh-empty'>
+            <Text>{error}</Text>
+            <Button className='mh-btn-mini' onClick={load}>重试</Button>
+          </View>
+        )}
+
+        {!loading && !error && pets.length === 0 && (
+          <View className='mh-card mh-empty'>
+            <Text className='paw'>🐾</Text>
+            <Text className='title'>还没有毛孩子档案</Text>
+            <Text className='desc'>三步开始：① 建一个档案 ② 选想喂的食物 ③ 看营养师结论</Text>
+            <Button className='mh-btn-primary' onClick={goNewPet}>+ 新建档案</Button>
+          </View>
+        )}
+
+        {pets.slice(0, 3).map(renderPet)}
+
+        {pets.length > 3 && (
+          <View
+            className={'mh-collapse' + (expanded ? ' open' : '')}
+            style={{ maxHeight: expanded ? ((pets.length - 3) * 150) + 'px' : '0px' }}
+          >
+            {pets.slice(3).map(renderPet)}
+          </View>
+        )}
+
+        {pets.length > 3 && (
+          <View className='mh-collapse-btn' onClick={() => setExpanded((v) => !v)}>
+            <Text className='mh-collapse-label'>{expanded ? '收起' : '展开全部'}</Text>
+            {!expanded && <Text className='mh-collapse-count'>还有 {pets.length - 3} 只</Text>}
+            <Text className={'mh-collapse-arrow' + (expanded ? ' up' : '')}>▾</Text>
+          </View>
+        )}
+
+        {currentPet && (
+          <View>
             <View className='mh-section-row'>
               <Text className='mh-section-title'>最近安检</Text>
               <Text className='mh-more' onClick={goHistory}>查看全部 ›</Text>
