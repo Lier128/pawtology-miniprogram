@@ -3,6 +3,8 @@ import { View, Text, Image, Input, Button } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { getPets, getHistory } from '../../lib/api'
 import { getUser, setUser, clearUser, isGuest } from '../../lib/auth'
+import catAvatar from '../../assets/cat-avatar.png'
+import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
 
 export default function Profile () {
@@ -10,6 +12,7 @@ export default function Profile () {
   const [stats, setStats] = useState(null)
   const [editing, setEditing] = useState(false)
   const [nickname, setNickname] = useState('')
+  const [heroAvatar, setHeroAvatar] = useState(Math.random() < 0.5 ? dogAvatar : catAvatar)
   const [saving, setSaving] = useState(false)
 
   const loadStats = () => {
@@ -55,6 +58,36 @@ export default function Profile () {
     }
   }
 
+  const pickAvatar = async () => {
+    if (!Taro.cloud) {
+      Taro.showToast({ title: '头像上传需在小程序内使用', icon: 'none' })
+      return
+    }
+    try {
+      const res = await Taro.chooseMedia({ count: 1, mediaType: ['image'], sizeType: ['compressed'] })
+      const file = res.tempFiles && res.tempFiles[0]
+      if (!file || !file.tempFilePath) return
+      let path = file.tempFilePath
+      try {
+        const compressed = await Taro.compressImage({ src: path, quality: 70 })
+        if (compressed && compressed.tempFilePath) path = compressed.tempFilePath
+      } catch (e) {}
+      Taro.showLoading({ title: '上传中' })
+      const cloudPath = 'user-avatars/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.png'
+      const up = await Taro.cloud.uploadFile({ cloudPath, filePath: path })
+      Taro.hideLoading()
+      if (up && up.fileID) {
+        const next = { ...(user || {}), avatar: up.fileID }
+        setUser(next)
+        setUserState(next)
+        Taro.showToast({ title: '头像已更新', icon: 'success' })
+      }
+    } catch (e) {
+      Taro.hideLoading()
+      Taro.showToast({ title: '上传失败，请重试', icon: 'none' })
+    }
+  }
+
   const onLogout = async () => {
     const modal = await Taro.showModal({
       title: '退出登录',
@@ -80,12 +113,13 @@ export default function Profile () {
       </View>
 
       <View className='mh-hero'>
-        <View className='mh-avatar-wrap'>
+        <View className='mh-avatar-wrap' onClick={pickAvatar}>
           {user && user.avatar ? (
             <Image className='mh-avatar' src={user.avatar} mode='aspectFill' />
           ) : (
-            <View className='mh-avatar mh-avatar-emoji'>🐾</View>
+            <Image className='mh-avatar mh-avatar-line' src={heroAvatar} mode='aspectFit' />
           )}
+          <View className='mh-avatar-edit'>📷</View>
         </View>
         <View className='mh-name'>{nicknameText}</View>
         {guest ? (

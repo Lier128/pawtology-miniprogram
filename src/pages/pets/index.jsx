@@ -4,6 +4,8 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { deletePet, getFoods, getHistory, getPets } from '../../lib/api'
 import { ensureLogin, getUser } from '../../lib/auth'
 import ResultSheet from '../../components/ResultSheet'
+import catAvatar from '../../assets/cat-avatar.png'
+import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
 
 const summary = (results = {}) => {
@@ -32,6 +34,8 @@ const goNewPet = () => {
   Taro.navigateTo({ url: '/pages/pet-form/index' })
 }
 
+const avatarOf = (type) => (type === '狗' ? dogAvatar : catAvatar)
+
 export default function PetList () {
   const [pets, setPets] = useState([])
   const [recent, setRecent] = useState([])
@@ -39,6 +43,7 @@ export default function PetList () {
   const [foodMap, setFoodMap] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [heroAvatar, setHeroAvatar] = useState(Math.random() < 0.5 ? dogAvatar : catAvatar)
   const [replay, setReplay] = useState(null)
 
   const load = useCallback(async () => {
@@ -78,7 +83,7 @@ export default function PetList () {
     }
   }, [])
 
-  useDidShow(() => { load() })
+  useDidShow(() => { load(); setHeroAvatar(Math.random() < 0.5 ? dogAvatar : catAvatar) })
 
   const currentPet = pets.find((p) => p.id === recentPetId) || pets[0] || null
   const totalChecks = recent.reduce((n, h) => n + (Array.isArray(h.food_names) ? h.food_names.length : 0), 0)
@@ -140,7 +145,7 @@ export default function PetList () {
   return (
     <View className='mh-page'>
       <View className='mh-hero'>
-        <View className='mh-hero-avatar'>🐾</View>
+        <Image className='mh-hero-avatar' src={heroAvatar} mode='aspectFit' />
         <View className='mh-hero-greet'>Hi，{greeting}</View>
         <View className='mh-hero-sub'>愿每一天都和毛孩子更亲近</View>
         <View className='mh-hero-stats'>
@@ -175,7 +180,7 @@ export default function PetList () {
             <View className='mh-pet-left'>
               {p.avatar_url
                 ? <Image className='mh-avatar' src={p.avatar_url} mode='aspectFill' />
-                : <View className='mh-avatar mh-avatar-emoji'>🐾</View>}
+                : <Image className='mh-avatar mh-avatar-line' src={avatarOf(p.type)} mode='aspectFit' />}
             </View>
             <View className='mh-pet-main'>
               <View className='mh-pet-name-row'>

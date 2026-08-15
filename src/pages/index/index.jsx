@@ -1,5 +1,7 @@
 import { View, Text, Button } from '@tarojs/components'
 import Taro from '@tarojs/taro'
+import { Image } from '@tarojs/components'
+import pawLine from '../../assets/paw-line.png'
 import './index.scss'
 
 const LEVELS = [
@@ -20,9 +22,9 @@ export default function Index () {
 
   return (
     <View className='lp'>
-      <View className='lp-paw p1'>🐾</View>
-      <View className='lp-paw p2'>🐾</View>
-      <View className='lp-paw p3'>🐾</View>
+      <Image className='lp-paw-img p1' src={pawLine} mode='aspectFit' />
+      <Image className='lp-paw-img p2' src={pawLine} mode='aspectFit' />
+      <Image className='lp-paw-img p3' src={pawLine} mode='aspectFit' />
 
       <View className='lp-hero'>
         <View className='lp-logo'>🐾</View>

@@ -10,17 +10,16 @@
   overflow: hidden;
 }
 
-.lp-paw {
+.lp-paw-img {
   position: absolute;
-  color: #E9F8F8;
-  font-size: 90px;
-  line-height: 1;
-  opacity: 0.5;
+  width: 104px;
+  height: 94px;
+  opacity: 0.42;
   pointer-events: none;
 }
-.lp-paw.p1 { top: 80px; left: -24px; transform: rotate(-18deg); }
-.lp-paw.p2 { top: 24px; right: -16px; transform: rotate(22deg) scale(0.7); }
-.lp-paw.p3 { bottom: 120px; left: 60%; transform: rotate(-8deg) scale(0.55); opacity: 0.3; }
+.lp-paw-img.p1 { top: 104px; left: 14px; transform: rotate(-12deg); }
+.lp-paw-img.p2 { top: 28px; right: 12px; transform: rotate(14deg) scale(0.72); opacity: 0.36; }
+.lp-paw-img.p3 { bottom: 108px; left: 20px; transform: rotate(-6deg) scale(0.6); opacity: 0.28; }
 
 .lp-hero {
   position: relative;

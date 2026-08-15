@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { View, Text, Input, Button, ScrollView } from '@tarojs/components'
+import { View, Text, Image, Input, Button, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { getFoods, getPets, addHistory } from '../../lib/api'
 import { checkMeal } from '../../lib/ai'
 import { searchFoods } from '../../lib/search'
 import { CATEGORIES } from '../../lib/constants'
+import catAvatar from '../../assets/cat-avatar.png'
+import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
 
 const LEVEL_META = {
@@ -19,6 +21,8 @@ const fmtTime = (iso) => {
   const pad = (n) => String(n).padStart(2, '0')
   return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
 }
+
+const avatarOf = (type) => (type === '狗' ? dogAvatar : catAvatar)
 
 export default function Console () {
   const router = Taro.getCurrentInstance().router
@@ -119,7 +123,9 @@ export default function Console () {
 
       {pet && (
         <View className='mh-banner'>
-          <View className='mh-banner-avatar'>{pet.avatar_url ? '' : '🐾'}</View>
+          {pet.avatar_url
+          ? <Image className='mh-banner-avatar' src={pet.avatar_url} mode='aspectFill' />
+          : <Image className='mh-banner-avatar mh-banner-avatar-line' src={avatarOf(pet.type)} mode='aspectFit' />}
           <View className='mh-banner-main'>
             <View className='mh-banner-name'>{pet.name}</View>
             <View className='mh-banner-meta'>{pet.breed} · {pet.age || '年龄未知'} · {pet.weight}kg</View>

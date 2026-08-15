@@ -16,11 +16,8 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #FFB066, #E8722A);
-  color: #FFF;
-  font-size: 22px;
-  line-height: 44px;
-  text-align: center;
+  background: #FFFFFF;
+  box-shadow: 0 6px 14px rgba(18, 86, 86, 0.14);
   margin-bottom: 10px;
 }
 
@@ -112,12 +109,10 @@
   flex-shrink: 0;
 }
 
-.mh-avatar-emoji {
-  background: linear-gradient(135deg, #FFB066, #E8722A);
-  color: #FFF;
-  font-size: 22px;
-  text-align: center;
-  line-height: 58px;
+.mh-avatar-line {
+  background: #FFFFFF;
+  border: 1px solid #E6ECEC;
+  box-sizing: border-box;
 }
 
 .mh-pet-main {

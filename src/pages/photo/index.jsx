@@ -3,6 +3,8 @@ import { View, Text, Image, Button, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { getPets, addHistory } from '../../lib/api'
 import { analyzePhoto } from '../../lib/ai'
+import catAvatar from '../../assets/cat-avatar.png'
+import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
 
 const LEVEL_META = {
@@ -11,6 +13,8 @@ const LEVEL_META = {
   green: { label: '🟢 可吃', color: '#1F8A58', bg: '#EDF7F1' }
 }
 const LEVEL_ORDER = { red: 0, yellow: 1, green: 2 }
+
+const avatarOf = (type) => (type === '狗' ? dogAvatar : catAvatar)
 
 export default function Photo () {
   const router = Taro.getCurrentInstance().router
@@ -110,7 +114,9 @@ export default function Photo () {
 
       {pet && (
         <View className='mh-banner'>
-          <View className='mh-banner-avatar'>{pet.avatar_url ? '' : '🐾'}</View>
+          {pet.avatar_url
+          ? <Image className='mh-banner-avatar' src={pet.avatar_url} mode='aspectFill' />
+          : <Image className='mh-banner-avatar mh-banner-avatar-line' src={avatarOf(pet.type)} mode='aspectFit' />}
           <View className='mh-banner-main'>
             <View className='mh-banner-name'>{pet.name}</View>
             <View className='mh-banner-meta'>{pet.breed} · {pet.age || '年龄未知'} · {pet.weight}kg</View>
