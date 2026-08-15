@@ -220,12 +220,12 @@
 
 .mh-quick {
   background: #FFFFFF;
-  border-radius: 18px;
-  padding: 12px 12px;
+  border-radius: 16px;
+  padding: 10px 12px;
   box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: 10px;
 }
 
 .mh-quick .tile {
@@ -236,12 +236,18 @@
   text-align: center;
   line-height: 34px;
   background: #E9F8F8;
-  margin-bottom: 8px;
+  flex-shrink: 0;
 }
 
 .mh-quick.orange .tile { background: #FFF1E6; }
 .mh-quick.peach .tile { background: #FFF7E8; }
 .mh-quick.cream .tile { background: #FFFDF5; }
+
+.mh-quick-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 
 .mh-quick .name {
   font-size: 14px;

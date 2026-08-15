@@ -213,33 +213,45 @@ export default function PetList () {
             <View className='mh-grid2'>
               <View className='mh-quick orange' onClick={goConsole}>
                 <Text className='tile'>🍽️</Text>
-                <Text className='name'>安检操作台</Text>
-                <Text className='desc'>给毛孩子查食物</Text>
+                <View className='mh-quick-txt'>
+                  <Text className='name'>安检操作台</Text>
+                  <Text className='desc'>给毛孩子查食物</Text>
+                </View>
               </View>
               <View className='mh-quick peach' onClick={goHistory}>
                 <Text className='tile'>📋</Text>
-                <Text className='name'>健康档案</Text>
-                <Text className='desc'>查看安检记录</Text>
+                <View className='mh-quick-txt'>
+                  <Text className='name'>健康档案</Text>
+                  <Text className='desc'>查看安检记录</Text>
+                </View>
               </View>
               <View className='mh-quick mint' onClick={goFoods}>
                 <Text className='tile'>🗂️</Text>
-                <Text className='name'>食物库</Text>
-                <Text className='desc'>查食物和常用药品</Text>
+                <View className='mh-quick-txt'>
+                  <Text className='name'>食物库</Text>
+                  <Text className='desc'>查食物和常用药品</Text>
+                </View>
               </View>
               <View className='mh-quick mint' onClick={goPhoto}>
                 <Text className='tile'>📷</Text>
-                <Text className='name'>拍照分析</Text>
-                <Text className='desc'>拍顿饭看看</Text>
+                <View className='mh-quick-txt'>
+                  <Text className='name'>拍照分析</Text>
+                  <Text className='desc'>拍顿饭看看</Text>
+                </View>
               </View>
               <View className='mh-quick cream' onClick={goProfile}>
                 <Text className='tile'>👤</Text>
-                <Text className='name'>个人信息</Text>
-                <Text className='desc'>我的昵称</Text>
+                <View className='mh-quick-txt'>
+                  <Text className='name'>个人信息</Text>
+                  <Text className='desc'>我的昵称</Text>
+                </View>
               </View>
               <View className='mh-quick mint' onClick={goNewPet}>
                 <Text className='tile'>🐾</Text>
-                <Text className='name'>新建档案</Text>
-                <Text className='desc'>再添一位宝贝</Text>
+                <View className='mh-quick-txt'>
+                  <Text className='name'>新建档案</Text>
+                  <Text className='desc'>再添一位宝贝</Text>
+                </View>
               </View>
             </View>
 
