@@ -38,8 +38,19 @@ export default function Photo () {
 
   const pet = pets.find((p) => p.id === petId) || null
 
+  const ensurePrivacyAuthorized = () => new Promise((resolve, reject) => {
+    const wxApi = typeof wx !== 'undefined' ? wx : Taro
+    if (typeof wxApi.requirePrivacyAuthorize !== 'function') {
+      resolve()
+      return
+    }
+    wxApi.requirePrivacyAuthorize({ success: resolve, fail: reject })
+  })
+
   const pick = async (sourceType) => {
     try {
+      // 微信隐私授权：已同意则直接通过；未同意则先拉起微信官方授权弹窗，同意后再选图
+      await ensurePrivacyAuthorized()
       const res = await Taro.chooseMedia({
         count: 1,
         mediaType: ['image'],
@@ -57,17 +68,29 @@ export default function Photo () {
       setReport(null)
     } catch (e) {
       const msg = (e && (e.errMsg || e.message)) || ''
-      if (/privacy|隐私/.test(msg)) {
+      if (/privacy|隐私|authorize/i.test(msg)) {
         const wxApi = typeof wx !== 'undefined' ? wx : Taro
+        const retry = async () => {
+          try {
+            await ensurePrivacyAuthorized()
+            await pick(sourceType)
+          } catch (e2) {
+            const m2 = (e2 && (e2.errMsg || e2.message)) || ''
+            if (/privacy|隐私|authorize/i.test(m2)) {
+              if (typeof wxApi.openPrivacyContract === 'function') wxApi.openPrivacyContract({})
+            } else {
+              Taro.showToast({ title: m2 ? m2.slice(0, 40) : '无法打开相册/相机，请检查权限', icon: 'none' })
+            }
+          }
+        }
         Taro.showModal({
           title: '需要先同意隐私保护指引',
           content: '拍照分析需要用到相册/相机权限，请先阅读并同意《用户隐私保护指引》后再试。',
-          confirmText: '查看指引',
-          cancelText: '暂不',
+          confirmText: '去同意',
+          cancelText: '查看指引',
           success: (r) => {
-            if (r.confirm && typeof wxApi.openPrivacyContract === 'function') {
-              wxApi.openPrivacyContract({})
-            }
+            if (r.confirm) retry()
+            else if (typeof wxApi.openPrivacyContract === 'function') wxApi.openPrivacyContract({})
           }
         })
       } else {
