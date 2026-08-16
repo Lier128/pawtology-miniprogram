@@ -4,6 +4,7 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { getPets, getHistory, updateProfile } from '../../lib/api'
 import { getUser, setUser, clearUser, isGuest } from '../../lib/auth'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
+import { FIXED_USER_ID } from '../../lib/constants'
 import catAvatar from '../../assets/cat-avatar.png'
 import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
@@ -47,7 +48,8 @@ export default function Profile () {
     }
     setSaving(true)
     try {
-      const next = { ...(user || {}), nickname: nickname.trim() }
+      // 游客模式且本地无用户记录时，补一个固定 user_id，保证 getUser() 能读到
+      const next = { ...(user || {}), user_id: (user && user.user_id) || FIXED_USER_ID, nickname: nickname.trim() }
       setUser(next)
       setUserState(next)
       setEditing(false)
@@ -81,7 +83,7 @@ export default function Profile () {
       const up = await Taro.cloud.uploadFile({ cloudPath, filePath: path })
       Taro.hideLoading()
       if (up && up.fileID) {
-        const next = { ...(user || {}), avatar: up.fileID }
+        const next = { ...(user || {}), user_id: (user && user.user_id) || FIXED_USER_ID, avatar: up.fileID }
         setUser(next)
         setUserState(next)
         try { await updateProfile({ avatar_url: up.fileID }) } catch (e) {}
