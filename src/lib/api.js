@@ -50,7 +50,9 @@ const rest = {
       header: { Prefer: 'return=representation' }
     })
     return Array.isArray(d) ? d[0] : d
-  }
+  },
+  // 游客模式：昵称/头像仅存本地
+  updateProfile: async (input) => input
 }
 
 // 登录用户：云函数 data 代理（service role + 服务端取 user_id，客户端不传）
@@ -61,7 +63,8 @@ const cloudApi = {
   createPet: (input) => cloudCall('data', { op: 'createPet', input }),
   updatePet: (id, input) => cloudCall('data', { op: 'updatePet', id, input }),
   deletePet: (id) => cloudCall('data', { op: 'deletePet', id }),
-  addHistory: (petId, foodNames, results, kind) => cloudCall('data', { op: 'addHistory', petId, foodNames, results, kind: kind || 'check' })
+  addHistory: (petId, foodNames, results, kind) => cloudCall('data', { op: 'addHistory', petId, foodNames, results, kind: kind || 'check' }),
+  updateProfile: (input) => cloudCall('data', { op: 'updateProfile', input })
 }
 
 const useCloud = () => !!Taro.cloud
@@ -73,3 +76,4 @@ export function createPet (input) { return useCloud() ? cloudApi.createPet(input
 export function updatePet (id, input) { return useCloud() ? cloudApi.updatePet(id, input) : rest.updatePet(id, input) }
 export function deletePet (id) { return useCloud() ? cloudApi.deletePet(id) : rest.deletePet(id) }
 export function addHistory (petId, foodNames, results, kind) { return useCloud() ? cloudApi.addHistory(petId, foodNames, results, kind) : rest.addHistory(petId, foodNames, results, kind) }
+export function updateProfile (input) { return useCloud() ? cloudApi.updateProfile(input) : rest.updateProfile(input) }

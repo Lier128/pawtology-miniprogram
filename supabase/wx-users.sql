@@ -8,9 +8,13 @@ CREATE TABLE IF NOT EXISTS wx_users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   openid text UNIQUE NOT NULL,
   nickname text NOT NULL DEFAULT '',
+  avatar_url text NOT NULL DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now(),
   last_login_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- 已有库补充头像字段（可重复执行）
+ALTER TABLE wx_users ADD COLUMN IF NOT EXISTS avatar_url text NOT NULL DEFAULT '';
 
 ALTER TABLE wx_users ENABLE ROW LEVEL SECURITY;
 

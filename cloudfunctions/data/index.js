@@ -83,6 +83,13 @@ exports.main = async (event = {}) => {
           }
         }))
         break
+      case 'updateProfile':
+        data = await firstRow(await supabase('/rest/v1/wx_users?id=eq.' + userId, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: event.input || {}
+        }))
+        break
       default:
         return { ok: false, error: '未知操作: ' + op }
     }

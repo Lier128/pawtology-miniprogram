@@ -39,7 +39,12 @@ export async function ensureLogin () {
     const res = await Taro.cloud.callFunction({ name: 'login' })
     const r = res && res.result
     if (r && r.ok && r.data && r.data.user_id) {
-      setUser({ user_id: r.data.user_id, nickname: r.data.nickname || '毛孩子家长' })
+      // 云端没有昵称/头像时，保留本地已保存的值，避免被默认值覆盖
+      setUser({
+        user_id: r.data.user_id,
+        nickname: r.data.nickname || (existing && existing.nickname) || '毛孩子家长',
+        avatar: r.data.avatar_url || (existing && existing.avatar) || ''
+      })
       return r.data
     }
   } catch (e) {

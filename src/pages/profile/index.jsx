@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { View, Text, Image, Input, Button } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
-import { getPets, getHistory } from '../../lib/api'
+import { getPets, getHistory, updateProfile } from '../../lib/api'
 import { getUser, setUser, clearUser, isGuest } from '../../lib/auth'
+import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import catAvatar from '../../assets/cat-avatar.png'
 import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
@@ -50,6 +51,8 @@ export default function Profile () {
       setUser(next)
       setUserState(next)
       setEditing(false)
+      // 同步到云端（登录用户），失败不影响本地保存
+      try { await updateProfile({ nickname: nickname.trim() }) } catch (e) {}
       Taro.showToast({ title: '已保存', icon: 'success' })
     } catch {
       Taro.showToast({ title: '保存失败', icon: 'none' })
@@ -64,6 +67,7 @@ export default function Profile () {
       return
     }
     try {
+      await ensurePrivacyAuthorized()
       const res = await Taro.chooseMedia({ count: 1, mediaType: ['image'], sizeType: ['compressed'] })
       const file = res.tempFiles && res.tempFiles[0]
       if (!file || !file.tempFilePath) return
@@ -80,11 +84,34 @@ export default function Profile () {
         const next = { ...(user || {}), avatar: up.fileID }
         setUser(next)
         setUserState(next)
+        try { await updateProfile({ avatar_url: up.fileID }) } catch (e) {}
         Taro.showToast({ title: '头像已更新', icon: 'success' })
       }
     } catch (e) {
       Taro.hideLoading()
-      Taro.showToast({ title: '上传失败，请重试', icon: 'none' })
+      const msg = (e && (e.errMsg || e.message)) || ''
+      if (/privacy|隐私|authorize/i.test(msg)) {
+        Taro.showModal({
+          title: '需要先同意隐私保护指引',
+          content: '上传头像需要用到相册/相机权限，请先阅读并同意《用户隐私保护指引》后再试。',
+          confirmText: '去同意',
+          cancelText: '查看指引',
+          success: async (r) => {
+            if (r.confirm) {
+              try {
+                await ensurePrivacyAuthorized()
+                await pickAvatar()
+              } catch (e2) {
+                showPrivacyGuide()
+              }
+            } else {
+              showPrivacyGuide()
+            }
+          }
+        })
+      } else {
+        Taro.showToast({ title: msg ? msg.slice(0, 40) : '上传失败，请重试', icon: 'none' })
+      }
     }
   }
 

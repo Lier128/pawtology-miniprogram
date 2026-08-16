@@ -5,6 +5,7 @@ import { createPet, getPets, updatePet } from '../../lib/api'
 import { DISEASES, HEALTHY_KEY, MAX_TRAIT_SELECT, PERSONALITY } from '../../lib/constants'
 import { FIXED_USER_ID } from '../../lib/constants'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/env'
+import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import './index.scss'
 
 const BREEDS = {
@@ -114,13 +115,38 @@ export default function PetForm () {
 
   const pickAvatar = async () => {
     try {
+      await ensurePrivacyAuthorized()
       const res = await Taro.chooseMedia({ count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], sizeType: ['compressed'] })
       const file = res.tempFiles && res.tempFiles[0]
       if (file && file.tempFilePath) {
         setAvatarPath(file.tempFilePath)
         setAvatarUrl('')
       }
-    } catch (e) {}
+    } catch (e) {
+      const msg = (e && (e.errMsg || e.message)) || ''
+      if (/privacy|隐私|authorize/i.test(msg)) {
+        Taro.showModal({
+          title: '需要先同意隐私保护指引',
+          content: '上传头像需要用到相册/相机权限，请先阅读并同意《用户隐私保护指引》后再试。',
+          confirmText: '去同意',
+          cancelText: '查看指引',
+          success: async (r) => {
+            if (r.confirm) {
+              try {
+                await ensurePrivacyAuthorized()
+                await pickAvatar()
+              } catch (e2) {
+                showPrivacyGuide()
+              }
+            } else {
+              showPrivacyGuide()
+            }
+          }
+        })
+      } else {
+        Taro.showToast({ title: msg ? msg.slice(0, 40) : '无法打开相册/相机', icon: 'none' })
+      }
+    }
   }
 
   const uploadAvatarFor = async (petId) => {

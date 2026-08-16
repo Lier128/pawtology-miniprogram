@@ -45,7 +45,7 @@ exports.main = async () => {
     }
     return {
       ok: true,
-      data: { user_id: user.id, nickname: user.nickname || '毛孩子家长', isNew: !existing }
+      data: { user_id: user.id, nickname: user.nickname || '毛孩子家长', avatar_url: user.avatar_url || '', isNew: !existing }
     }
   } catch (e) {
     return { ok: false, error: e.message || '登录失败' }
