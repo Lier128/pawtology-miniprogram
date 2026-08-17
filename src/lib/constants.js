@@ -8,7 +8,7 @@ export const BLACKLIST = [
 
 export const COLLIE_KEYWORDS = ['柯利', '边牧', '澳牧', '边境牧羊犬', '澳洲牧羊犬']
 
-export const CATEGORIES = ['肉类', '蔬菜', '水果', '调料', '谷物', '高危特殊类', '其他']
+export const CATEGORIES = ['肉类', '蔬菜', '水果', '调料', '谷物', '宠物主粮', '高危特殊类', '其他']
 
 export const DISEASES = [
   { value: '肠胃敏感', emoji: '🤢', hint: '容易呕吐/软便' },

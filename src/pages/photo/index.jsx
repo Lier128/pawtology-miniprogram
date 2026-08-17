@@ -3,6 +3,7 @@ import { View, Text, Image, Button, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { getPets, addHistory } from '../../lib/api'
 import { analyzePhoto } from '../../lib/ai'
+import AnalyzingOverlay from '../../components/AnalyzingOverlay'
 import catAvatar from '../../assets/cat-avatar.png'
 import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
@@ -23,6 +24,7 @@ export default function Photo () {
   const [petId, setPetId] = useState(initialId || null)
   const [preview, setPreview] = useState('')
   const [analyzing, setAnalyzing] = useState(false)
+  const [analyzeError, setAnalyzeError] = useState('')
   const [report, setReport] = useState(null)
   const [openNotes, setOpenNotes] = useState({})
 
@@ -102,11 +104,12 @@ export default function Photo () {
   const analyze = async () => {
     if (!pet || !preview || analyzing) return
     setAnalyzing(true)
+    setAnalyzeError('')
     try {
       const data = await analyzePhoto(pet, preview)
       setReport(data)
     } catch (e) {
-      Taro.showToast({ title: (e && e.message) || '分析失败，稍后再试', icon: 'none' })
+      setAnalyzeError((e && e.message) || '分析失败，稍后再试')
     } finally {
       setAnalyzing(false)
     }
@@ -163,6 +166,7 @@ export default function Photo () {
             <View className='mh-banner-meta'>{pet.breed} · {pet.age || '年龄未知'} · {pet.weight}kg</View>
           </View>
           <View className='mh-banner-tag'>{pet.type === '狗' ? '🐶' : '🐱'}</View>
+          <View className='mh-banner-edit' onClick={() => Taro.navigateTo({ url: '/pages/pet-form/index?id=' + pet.id })}>✎</View>
         </View>
       )}
 
@@ -250,6 +254,14 @@ export default function Photo () {
           </View>
         </View>
       )}
+
+      <AnalyzingOverlay
+        visible={analyzing || !!analyzeError}
+        title='正在看这顿饭'
+        steps={['上传照片', '识别食物', '比对宠物档案', '生成建议']}
+        error={analyzeError}
+        onRetry={() => { setAnalyzeError(''); analyze() }}
+      />
     </View>
   )
 }

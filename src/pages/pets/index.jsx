@@ -175,6 +175,13 @@ export default function PetList () {
           </View>
         ) : null}
       </View>
+      <View
+        className='mh-pet-edit'
+        onClick={(e) => {
+          e.stopPropagation()
+          Taro.navigateTo({ url: '/pages/pet-form/index?id=' + p.id })
+        }}
+      >✎</View>
     </View>
   )
 
