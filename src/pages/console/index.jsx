@@ -102,6 +102,22 @@ export default function Console () {
     }
   }
 
+  // 手动记饭：不走 AI 分析，直接把选中的食物记为一次喂食
+  const saveFeeding = async () => {
+    if (!pet || selected.length === 0 || checking) return
+    setChecking(true)
+    try {
+      await addHistory(pet.id, selected, { green: [], yellow: [], red: [] }, 'feeding')
+      Taro.showToast({ title: '已记下这顿饭', icon: 'success' })
+      setSelected([])
+      setDrawerOpen(false)
+    } catch {
+      Taro.showToast({ title: '保存失败', icon: 'none' })
+    } finally {
+      setChecking(false)
+    }
+  }
+
   const reset = () => {
     setResult(null)
     setSelected([])
@@ -168,6 +184,9 @@ export default function Console () {
       )}
 
       <View className='mh-check-wrap'>
+        <Button className='mh-check-btn ghost' disabled={selected.length === 0} loading={checking} onClick={saveFeeding}>
+          记饭
+        </Button>
         <Button className='mh-check-btn' disabled={selected.length === 0} loading={checking} onClick={startCheck}>
           开始检测
         </Button>

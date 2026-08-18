@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, Image, Button } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
-import { deletePet, getFoods, getHistory, getPets } from '../../lib/api'
+import { deletePet, getFoods, getHistory, getPets, getReminders } from '../../lib/api'
 import { ensureLogin, getUser } from '../../lib/auth'
 import ResultSheet from '../../components/ResultSheet'
 import ShareSheet from '../../components/ShareSheet'
@@ -66,6 +66,7 @@ export default function PetList () {
   const [updatePending, setUpdatePending] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [remindMap, setRemindMap] = useState({})
 
   useShareAppMessage(() => shareOf('我在用它食日记给毛孩子查饭，你也来试试', '/pages/pets/index'))
   useShareTimeline(() => ({ title: SHARE_TITLE, query: 'from=timeline' }))
@@ -99,8 +100,23 @@ export default function PetList () {
       if (list.length === 0) {
         setRecentPetId(null)
         setRecent([])
+        setRemindMap({})
         return
       }
+      // 每只宠物的健康提醒：统计即将到期/已过期数量
+      const rem = {}
+      await Promise.all(list.map(async (p) => {
+        try {
+          const rows = await getReminders(p.id)
+          const soon = (rows || []).filter((r) => {
+            const last = new Date(r.last_date + 'T00:00:00')
+            const next = new Date(last.getTime() + r.period_days * 86400000)
+            return (next - new Date()) / 86400000 <= 7
+          }).length
+          if (soon > 0) rem[p.id] = soon
+        } catch (e) {}
+      }))
+      setRemindMap(rem)
       const withHistory = await Promise.all(
         list.map(async (p) => ({ petId: p.id, history: await getHistory(p.id).catch(() => []) }))
       )
@@ -197,6 +213,12 @@ export default function PetList () {
         {p.avatar_url
           ? <Image className='mh-avatar' src={p.avatar_url} mode='aspectFill' />
           : <Image className='mh-avatar mh-avatar-line' src={avatarOf(p.type)} mode='aspectFit' />}
+        {remindMap[p.id] > 0 && (
+          <View className='mh-remind-badge'>
+            <Text className='mh-remind-dot'>⚠️</Text>
+            <Text className='mh-remind-num'>{remindMap[p.id]}</Text>
+          </View>
+        )}
       </View>
       <View className='mh-pet-main'>
         <View className='mh-pet-name-row'>

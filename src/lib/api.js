@@ -72,7 +72,12 @@ const cloudApi = {
   joinCircle: (inviteCode) => cloudCall('content-check', { op: 'joinCircle', inviteCode }),
   getMyCircles: () => cloudCall('content-check', { op: 'getMyCircles' }),
   getCirclePosts: (circleId) => cloudCall('content-check', { op: 'getCirclePosts', circleId }),
-  leaveCircle: (circleId) => cloudCall('content-check', { op: 'leaveCircle', circleId })
+  leaveCircle: (circleId) => cloudCall('content-check', { op: 'leaveCircle', circleId }),
+  getPostsByTag: (tag) => cloudCall('content-check', { op: 'getPostsByTag', tag }),
+  getHotTags: () => cloudCall('content-check', { op: 'getHotTags' }),
+  getReminders: (petId) => cloudCall('data', { op: 'getReminders', petId }),
+  addReminder: (petId, input) => cloudCall('data', { op: 'addReminder', petId, ...input }),
+  deleteReminder: (id) => cloudCall('data', { op: 'deleteReminder', id })
 }
 
 const useCloud = () => !!Taro.cloud
@@ -94,3 +99,8 @@ export function joinCircle (inviteCode) { return cloudApi.joinCircle(inviteCode)
 export function getMyCircles () { return cloudApi.getMyCircles() }
 export function getCirclePosts (circleId) { return cloudApi.getCirclePosts(circleId) }
 export function leaveCircle (circleId) { return cloudApi.leaveCircle(circleId) }
+export function getPostsByTag (tag) { return cloudApi.getPostsByTag(tag) }
+export function getHotTags () { return cloudApi.getHotTags() }
+export function getReminders (petId) { return useCloud() ? cloudApi.getReminders(petId) : Promise.resolve([]) }
+export function addReminder (petId, input) { return cloudApi.addReminder(petId, input) }
+export function deleteReminder (id) { return cloudApi.deleteReminder(id) }

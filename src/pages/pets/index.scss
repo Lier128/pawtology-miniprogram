@@ -116,6 +116,34 @@
   padding: 12px;
 }
 
+.mh-pet-left {
+  position: relative;
+}
+
+.mh-remind-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  background: #FFF7E8;
+  border: 1px solid #F2C987;
+  border-radius: 999px;
+  padding: 1px 6px;
+  box-shadow: 0 3px 8px rgba(201, 123, 27, 0.2);
+}
+
+.mh-remind-dot {
+  font-size: 10px;
+}
+
+.mh-remind-num {
+  font-size: 10px;
+  font-weight: 800;
+  color: #C97B1B;
+}
+
 .mh-collapse {
   overflow: hidden;
   opacity: 0;

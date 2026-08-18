@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { View, Text, Textarea, Image, Button } from '@tarojs/components'
+import { View, Text, Textarea, Image, Button, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
-import { createCircle, createPost, getMyCircles, getPosts, joinCircle } from '../../lib/api'
+import { createCircle, createPost, getHotTags, getMyCircles, getPosts, joinCircle } from '../../lib/api'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/env'
 import { shareOf } from '../../lib/share'
@@ -25,6 +25,20 @@ const timeText = (iso) => {
 }
 
 const EMOJIS = ['🐶', '🐱', '🐰', '🦜', '🐹', '🐢']
+
+// 渲染正文中的 #话题#：高亮并支持点击跳转
+const renderContent = (content, goTag) => {
+  const parts = String(content || '').split(/(#[^#\s]{1,20}#)/g)
+  return parts.map((part, i) => {
+    if (/^#[^#\s]{1,20}#$/.test(part)) {
+      const tag = part.slice(1, -1)
+      return (
+        <Text key={i} className='mm-hash' onClick={(e) => { e.stopPropagation(); goTag(tag) }}>{part}</Text>
+      )
+    }
+    return <Text key={i}>{part}</Text>
+  })
+}
 
 // 上传图片：云存储（fileID 展示 + 临时公网 URL 检测）→ 回退 Supabase storage（公网 URL）
 const uploadImage = async (tempPath) => {
@@ -74,6 +88,7 @@ export default function Moments () {
   const [busy, setBusy] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [showJoin, setShowJoin] = useState(false)
+  const [hotTags, setHotTags] = useState([])
 
   useShareAppMessage(() => shareOf('它食日记：看看毛孩子们的今日动态', '/pages/moments/index'))
 
@@ -83,6 +98,7 @@ export default function Moments () {
     try {
       const list = await getPosts()
       setPosts(Array.isArray(list) ? list : [])
+      getHotTags().then(setHotTags).catch(() => {})
     } catch {
       setError('加载失败，请检查网络后重试')
     } finally {
@@ -239,6 +255,10 @@ export default function Moments () {
     Taro.navigateTo({ url: '/pages/circle/index?id=' + c.id + '&name=' + encodeURIComponent(c.name) })
   }
 
+  const goTag = (tag) => {
+    Taro.navigateTo({ url: '/pages/topic/index?tag=' + encodeURIComponent(tag) })
+  }
+
   return (
     <View className='mm-page'>
       <View className='mm-tabs'>
@@ -285,6 +305,16 @@ export default function Moments () {
             <Text className='mm-list-count'>{posts.length} 条</Text>
           </View>
 
+          {hotTags.length > 0 && (
+            <ScrollView scrollX className='mm-hot' showScrollbar={false}>
+              {hotTags.map((t) => (
+                <Text key={t.tag} className='mm-hot-chip' onClick={() => goTag(t.tag)}>
+                  #{t.tag} {t.count}
+                </Text>
+              ))}
+            </ScrollView>
+          )}
+
           {loading && <BrandLoading text='正在加载萌友动态…' />}
           {error && <View className='mm-tip'>{error}</View>}
 
@@ -305,7 +335,7 @@ export default function Moments () {
                   <Text className='mm-card-time'>{timeText(p.created_at)}</Text>
                 </View>
               </View>
-              {p.content && <Text className='mm-card-content'>{p.content}</Text>}
+              {p.content && <Text className='mm-card-content'>{renderContent(p.content, goTag)}</Text>}
               {p.image_url && <Image className='mm-card-img' src={p.image_url} mode='widthFix' />}
             </View>
           ))}

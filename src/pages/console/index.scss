@@ -201,9 +201,12 @@
 
 .mh-check-wrap {
   padding: 0 16px 28px;
+  display: flex;
+  gap: 12px;
 }
 
 .mh-check-btn {
+  flex: 1;
   height: 48px;
   line-height: 48px;
   border-radius: 999px;
@@ -213,6 +216,12 @@
   font-weight: 800;
   border: none;
   box-shadow: 0 10px 20px rgba(18, 86, 86, 0.25);
+}
+
+.mh-check-btn.ghost {
+  background: #E9F8F8;
+  color: #187373;
+  box-shadow: none;
 }
 
 .mh-check-btn[disabled] {

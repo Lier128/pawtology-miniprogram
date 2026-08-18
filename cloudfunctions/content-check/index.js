@@ -85,6 +85,18 @@ async function isCircleMember (circleId, userId) {
   return Array.isArray(rows) && rows.length > 0
 }
 
+// 解析正文中的 #话题#（1-20 字符，最多 5 个，去重）
+function extractTags (content) {
+  const re = /#([\u4e00-\u9fa5A-Za-z0-9_]{1,20})#/g
+  const tags = []
+  let m
+  while ((m = re.exec(content)) && tags.length < 5) {
+    const t = m[1]
+    if (!tags.includes(t)) tags.push(t)
+  }
+  return tags
+}
+
 exports.main = async (event = {}) => {
   const { OPENID } = cloud.getWXContext()
   if (!OPENID) return { ok: false, error: '参数不完整：缺少 openid' }
@@ -126,6 +138,7 @@ exports.main = async (event = {}) => {
         if (circleId && !(await isCircleMember(circleId, user.id))) {
           return { ok: false, error: '你还不是该圈子成员，无法发布' }
         }
+        const tags = extractTags(content)
         const rows = await supabase('/rest/v1/posts', {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
@@ -134,7 +147,8 @@ exports.main = async (event = {}) => {
             nickname: user.nickname,
             content,
             image_url: imageUrl || null,
-            circle_id: circleId
+            circle_id: circleId,
+            tags
           }
         })
         data = Array.isArray(rows) ? rows[0] : rows
@@ -144,6 +158,25 @@ exports.main = async (event = {}) => {
         // 仅公域动态；圈内动态走 getCirclePosts（成员校验）
         data = await supabase('/rest/v1/posts?select=*&circle_id=is.null&order=created_at.desc&limit=50')
         break
+      case 'getPostsByTag': {
+        const tag = String(event.tag || '').trim()
+        if (!tag) return { ok: false, error: '缺少话题' }
+        const filter = encodeURIComponent('{"' + tag + '"}')
+        data = await supabase('/rest/v1/posts?select=*&circle_id=is.null&tags=cs.' + filter + '&order=created_at.desc&limit=50')
+        break
+      }
+      case 'getHotTags': {
+        const since = new Date(Date.now() - 7 * 86400000).toISOString()
+        const rows = await supabase('/rest/v1/posts?select=tags&circle_id=is.null&created_at=gte.' + since + '&limit=500')
+        const count = {}
+        ;(Array.isArray(rows) ? rows : []).forEach((r) => {
+          ;(Array.isArray(r.tags) ? r.tags : []).forEach((t) => {
+            count[t] = (count[t] || 0) + 1
+          })
+        })
+        data = Object.keys(count).map((t) => ({ tag: t, count: count[t] })).sort((a, b) => b.count - a.count).slice(0, 10)
+        break
+      }
       case 'createCircle': {
         const name = String(event.name || '').trim().slice(0, 20)
         if (!name) return { ok: false, error: '圈子名称不能为空' }

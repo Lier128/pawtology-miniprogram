@@ -90,6 +90,30 @@ exports.main = async (event = {}) => {
           body: event.input || {}
         }))
         break
+      case 'getReminders':
+        data = await supabase('/rest/v1/reminders?select=*&pet_id=eq.' + event.petId + '&user_id=eq.' + userId + '&order=last_date.asc')
+        break
+      case 'addReminder':
+        data = await firstRow(await supabase('/rest/v1/reminders', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: {
+            pet_id: event.petId,
+            user_id: userId,
+            type: event.type || '其他',
+            name: String(event.name || '').trim().slice(0, 30),
+            last_date: event.lastDate,
+            period_days: Number(event.periodDays) || 30
+          }
+        }))
+        break
+      case 'deleteReminder': {
+        const rows = await supabase('/rest/v1/reminders?select=id&id=eq.' + event.id + '&user_id=eq.' + userId)
+        if (!(Array.isArray(rows) && rows.length > 0)) return { ok: false, error: '提醒不存在' }
+        await supabase('/rest/v1/reminders?id=eq.' + event.id, { method: 'DELETE' })
+        data = { id: event.id }
+        break
+      }
       default:
         return { ok: false, error: '未知操作: ' + op }
     }
