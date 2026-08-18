@@ -48,9 +48,12 @@
 }
 
 .mh-hero-stats {
-  margin-top: 12px;
   display: flex;
   gap: 10px;
+}
+
+.mh-stats-inline {
+  margin-bottom: 12px;
 }
 
 .mh-stat {

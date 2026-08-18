@@ -263,11 +263,6 @@ export default function PetList () {
         <Image className='mh-hero-avatar' src={heroAvatar} mode='aspectFit' />
         <View className='mh-hero-greet'>Hi，{greeting}</View>
         <View className='mh-hero-sub'>愿每一天都和毛孩子更亲近</View>
-        <View className='mh-hero-stats'>
-          <Text className='mh-stat'><Text className='num'>{pets.length}</Text> 只宝贝</Text>
-          <Text className='mh-stat'><Text className='num'>{totalChecks}</Text> 次安检</Text>
-          <Text className='mh-stat'><Text className='num'>{safeCount}</Text> 项安全</Text>
-        </View>
       </View>
 
       <View className='mh-body'>
@@ -334,6 +329,11 @@ export default function PetList () {
         </View>
 
         <View className='mh-section-title'>我的宝贝</View>
+        <View className='mh-hero-stats mh-stats-inline'>
+          <Text className='mh-stat'><Text className='num'>{pets.length}</Text> 只宝贝</Text>
+          <Text className='mh-stat'><Text className='num'>{totalChecks}</Text> 次安检</Text>
+          <Text className='mh-stat'><Text className='num'>{safeCount}</Text> 项安全</Text>
+        </View>
 
         {loading && <BrandLoading text='正在加载你的宝贝们…' />}
         {error && (
