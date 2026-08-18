@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro'
 
 // 每次发版时更新：版本号 + 本次更新说明
-export const APP_VERSION = '1.0.0'
+export const APP_VERSION = '1.0.1'
 export const RELEASE_NOTES = [
   '新增宠物档案快捷编辑入口，改档案不用重新建档',
   '新增分析进度提示，安检与拍照等待更安心',
