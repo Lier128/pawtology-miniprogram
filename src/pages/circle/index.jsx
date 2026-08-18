@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { View, Text, Textarea, Image, Button } from '@tarojs/components'
+import { View, Text, Image, Button } from '@tarojs/components'
 import Taro, { useShareAppMessage } from '@tarojs/taro'
-import { createPost, getCirclePosts, getMyCircles, joinCircle, leaveCircle } from '../../lib/api'
+import { getCirclePosts, getMyCircles, joinCircle, leaveCircle } from '../../lib/api'
 import { currentUserId } from '../../lib/auth'
-import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/env'
 import BrandLoading from '../../components/BrandLoading'
 import BrandModal from '../../components/BrandModal'
+import PostEditor from '../../components/PostEditor'
 import './index.scss'
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
@@ -26,40 +25,6 @@ const timeText = (iso) => {
 
 const EMOJIS = ['🐶', '🐱', '🐰', '🦜', '🐹', '🐢']
 
-const uploadImage = async (tempPath) => {
-  if (Taro.cloud) {
-    try {
-      const cloudPath = 'posts/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg'
-      const up = await Taro.cloud.uploadFile({ cloudPath, filePath: tempPath })
-      if (up && up.fileID) {
-        try {
-          const tmp = await Taro.cloud.getTempFileURL({ fileList: [up.fileID] })
-          const url = tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
-          if (url) return { display: up.fileID, check: url }
-        } catch (e) {}
-      }
-    } catch (e) {}
-  }
-  try {
-    const path = 'posts/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg'
-    const up = await Taro.uploadFile({
-      url: SUPABASE_URL + '/storage/v1/object/pet-images/' + path,
-      filePath: tempPath,
-      name: 'file',
-      header: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
-        'x-upsert': 'true'
-      }
-    })
-    if (up.statusCode >= 200 && up.statusCode < 300) {
-      const url = SUPABASE_URL + '/storage/v1/object/public/pet-images/' + path
-      return { display: url, check: url }
-    }
-  } catch (e) {}
-  return null
-}
-
 export default function Circle () {
   const router = Taro.getCurrentInstance().router
   const circleId = (router && router.params && router.params.id) || ''
@@ -70,14 +35,11 @@ export default function Circle () {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [content, setContent] = useState('')
-  const [tempPath, setTempPath] = useState('')
-  const [picked, setPicked] = useState(null)
-  const [publishing, setPublishing] = useState(false)
   const [inviteCode, setInviteCode] = useState('')
   const [showInvite, setShowInvite] = useState(false)
   const [showLeave, setShowLeave] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [showEditor, setShowEditor] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -120,79 +82,6 @@ export default function Circle () {
     path: sharePath
   }))
 
-  const pickImage = async () => {
-    try {
-      await ensurePrivacyAuthorized()
-      const res = await Taro.chooseMedia({
-        count: 1,
-        mediaType: ['image'],
-        sourceType: ['album', 'camera'],
-        sizeType: ['compressed']
-      })
-      const file = res.tempFiles && res.tempFiles[0]
-      if (file && file.tempFilePath) {
-        setTempPath(file.tempFilePath)
-        setPicked(null)
-      }
-    } catch (e) {
-      const msg = (e && (e.errMsg || e.message)) || ''
-      if (/privacy|隐私|authorize/i.test(msg)) {
-        Taro.showModal({
-          title: '需要先同意隐私保护指引',
-          content: '发布图片需要使用相册/相机权限，请先阅读并同意《用户隐私保护指引》后再试。',
-          confirmText: '去同意',
-          cancelText: '查看指引',
-          success: async (r) => {
-            if (r.confirm) {
-              try {
-                await ensurePrivacyAuthorized()
-                await pickImage()
-              } catch (e2) {
-                showPrivacyGuide()
-              }
-            } else {
-              showPrivacyGuide()
-            }
-          }
-        })
-      } else {
-        Taro.showToast({ title: msg ? msg.slice(0, 40) : '无法打开相册/相机', icon: 'none' })
-      }
-    }
-  }
-
-  const onPublish = async () => {
-    const text = content.trim()
-    if (!text && !tempPath) {
-      Taro.showToast({ title: '写点什么或选张图吧', icon: 'none' })
-      return
-    }
-    setPublishing(true)
-    try {
-      let imageUrl = ''
-      if (tempPath) {
-        const up = picked || (await uploadImage(tempPath))
-        if (!up) {
-          Taro.showToast({ title: '图片上传失败，请重试', icon: 'none' })
-          return
-        }
-        setPicked(up)
-        imageUrl = up.check
-      }
-      // 文本与图片安检在云函数内强制执行，通过后才写入圈子
-      await createPost(text, imageUrl, circleId)
-      Taro.showToast({ title: '发布成功', icon: 'success' })
-      setContent('')
-      setTempPath('')
-      setPicked(null)
-      load()
-    } catch (e) {
-      Taro.showToast({ title: ((e && e.message) || '发布失败').slice(0, 40), icon: 'none' })
-    } finally {
-      setPublishing(false)
-    }
-  }
-
   const onCopy = () => {
     if (!inviteCode) return
     Taro.setClipboardData({
@@ -226,35 +115,6 @@ export default function Circle () {
           <Text className='ci-head-sub'>{circle.member_count > 0 ? circle.member_count + ' 位成员' : ''} · 圈内动态仅成员可见</Text>
         </View>
         <View className='ci-head-invite' onClick={() => setShowInvite(true)}>邀请</View>
-      </View>
-
-      <View className='ci-pub'>
-        <View className='ci-pub-head'>
-          <Text className='ci-pub-title'>发到圈里</Text>
-          <Text className='ci-pub-sub'>内容发布前自动安全检测</Text>
-        </View>
-        <Textarea
-          className='ci-pub-input'
-          placeholder={'分享给「' + (circle.name || routeName || '圈友') + '」的日常…'}
-          maxlength={500}
-          value={content}
-          onInput={(e) => setContent(e.detail.value)}
-        />
-        {tempPath && (
-          <View className='ci-pub-preview'>
-            <Image className='ci-pub-img' src={tempPath} mode='aspectFill' />
-            <View className='ci-pub-del' onClick={() => { setTempPath(''); setPicked(null) }}>✕</View>
-          </View>
-        )}
-        <View className='ci-pub-bar'>
-          <View className='ci-pub-add' onClick={pickImage}>
-            <Text className='ci-pub-add-icon'>🖼</Text>
-            <Text>{tempPath ? '换一张' : '加张图'}</Text>
-          </View>
-          <Button className='ci-pub-btn' disabled={publishing} loading={publishing} onClick={onPublish}>
-            {publishing ? '检测中…' : '发布'}
-          </Button>
-        </View>
       </View>
 
       <View className='ci-list-head'>
@@ -320,6 +180,14 @@ export default function Circle () {
         loading={leaving}
         onConfirm={onLeave}
         onCancel={() => setShowLeave(false)}
+      />
+      <View className='ci-fab' onClick={() => setShowEditor(true)}>🖊️</View>
+      <PostEditor
+        visible={showEditor}
+        circleId={circleId}
+        placeholder={'分享给「' + (circle.name || routeName || '圈友') + '」的日常…'}
+        onClose={() => setShowEditor(false)}
+        onSuccess={load}
       />
     </View>
   )

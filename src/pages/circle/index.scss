@@ -367,3 +367,19 @@
   font-size: 14px;
   color: #9ABBBB;
 }
+
+.ci-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 44px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #125656 0%, #187373 100%);
+  color: #FFFFFF;
+  font-size: 24px;
+  text-align: center;
+  line-height: 56px;
+  box-shadow: 0 10px 24px rgba(18, 86, 86, 0.35);
+  z-index: 90;
+}

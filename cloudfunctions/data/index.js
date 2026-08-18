@@ -114,6 +114,45 @@ exports.main = async (event = {}) => {
         data = { id: event.id }
         break
       }
+      case 'getMilestones':
+        data = await supabase('/rest/v1/milestones?select=*&pet_id=eq.' + event.petId + '&user_id=eq.' + userId + '&order=event_date.desc')
+        break
+      case 'addMilestone':
+        data = await firstRow(await supabase('/rest/v1/milestones', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: {
+            pet_id: event.petId,
+            user_id: userId,
+            title: String(event.title || '').trim().slice(0, 40),
+            content: String(event.content || '').trim().slice(0, 500) || null,
+            image_url: event.imageUrl || null,
+            event_date: event.eventDate
+          }
+        }))
+        break
+      case 'updateMilestone': {
+        const rows = await supabase('/rest/v1/milestones?select=id&id=eq.' + event.id + '&user_id=eq.' + userId)
+        if (!(Array.isArray(rows) && rows.length > 0)) return { ok: false, error: '大事不存在' }
+        const body = {}
+        if (event.title !== undefined) body.title = String(event.title).trim().slice(0, 40)
+        if (event.content !== undefined) body.content = String(event.content).trim().slice(0, 500) || null
+        if (event.imageUrl !== undefined) body.image_url = event.imageUrl || null
+        if (event.eventDate !== undefined) body.event_date = event.eventDate
+        data = await firstRow(await supabase('/rest/v1/milestones?id=eq.' + event.id, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body
+        }))
+        break
+      }
+      case 'deleteMilestone': {
+        const rows = await supabase('/rest/v1/milestones?select=id,pet_id&id=eq.' + event.id + '&user_id=eq.' + userId)
+        if (!(Array.isArray(rows) && rows.length > 0)) return { ok: false, error: '大事不存在' }
+        await supabase('/rest/v1/milestones?id=eq.' + event.id, { method: 'DELETE' })
+        data = { id: event.id, pet_id: rows[0].pet_id }
+        break
+      }
       default:
         return { ok: false, error: '未知操作: ' + op }
     }

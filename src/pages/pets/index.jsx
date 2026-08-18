@@ -205,6 +205,7 @@ export default function PetList () {
   const goPhoto = () => { if (needPet()) Taro.navigateTo({ url: '/pages/photo/index?id=' + currentPet.id }) }
   const goFoods = () => { Taro.navigateTo({ url: '/pages/foods/index' }) }
   const goMoments = () => { Taro.navigateTo({ url: '/pages/moments/index' }) }
+  const goMilestones = () => { if (needPet('请先添加毛孩子档案')) Taro.navigateTo({ url: '/pages/milestones/index?id=' + currentPet.id }) }
   const goProfile = () => { Taro.navigateTo({ url: '/pages/profile/index' }) }
 
   const renderPet = (p) => (
@@ -322,7 +323,14 @@ export default function PetList () {
                   <Text className='desc'>分享毛孩子日常</Text>
                 </View>
               </View>
-          </View>
+              <View className='mh-quick cream' onClick={goMilestones}>
+                <Text className='tile'>📖</Text>
+                <View className='mh-quick-txt'>
+                  <Text className='name'>宠物大事</Text>
+                  <Text className='desc'>记录值得纪念的瞬间</Text>
+                </View>
+              </View>
+            </View>
         </View>
 
         <View className='mh-section-title'>我的宝贝</View>
