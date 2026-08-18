@@ -8,6 +8,7 @@ export default {
     'pages/photo/index',
     'pages/foods/index',
     'pages/moments/index',
+    'pages/circle/index',
     'pages/profile/index',
     'pages/about/index',
     'pages/legal/index'

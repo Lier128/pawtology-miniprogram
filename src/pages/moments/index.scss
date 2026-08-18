@@ -5,6 +5,31 @@
   padding-bottom: 40px;
 }
 
+.mm-tabs {
+  display: flex;
+  margin-bottom: 14px;
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 4px;
+  box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
+}
+
+.mm-tab {
+  flex: 1;
+  text-align: center;
+  padding: 10px 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #6E9B9B;
+  border-radius: 12px;
+}
+
+.mm-tab.on {
+  background: linear-gradient(135deg, #125656 0%, #187373 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 10px rgba(18, 86, 86, 0.22);
+}
+
 .mm-pub {
   background: #FFFFFF;
   border-radius: 22px;
@@ -231,4 +256,96 @@
   margin-top: 10px;
   border-radius: 14px;
   background: #F4FAFA;
+}
+
+.mm-circle-actions {
+  width: 100%;
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mm-circle-actions-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.mm-btn-primary {
+  margin: 0;
+  height: 46px;
+  line-height: 46px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #125656 0%, #187373 100%);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(18, 86, 86, 0.25);
+}
+
+.mm-btn-primary[disabled] {
+  background: #B8D4D4;
+  color: #FFFFFF;
+}
+
+.mm-btn-ghost {
+  margin: 0;
+  flex: 1;
+  height: 46px;
+  line-height: 46px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #187373;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid #CDE4E4;
+}
+
+.mm-btn-ghost[disabled] {
+  color: #9ABBBB;
+}
+
+.mm-circle-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #FFFFFF;
+  border-radius: 22px;
+  box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.mm-circle-avatar {
+  width: 46px;
+  height: 46px;
+  line-height: 46px;
+  text-align: center;
+  font-size: 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #E9F8F8 0%, #FFF1E6 100%);
+}
+
+.mm-circle-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.mm-circle-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #125656;
+}
+
+.mm-circle-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #6E9B9B;
+}
+
+.mm-circle-arrow {
+  font-size: 22px;
+  color: #B8D4D4;
 }

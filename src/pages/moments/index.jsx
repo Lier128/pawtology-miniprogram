@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, Textarea, Image, Button } from '@tarojs/components'
-import Taro, { useShareAppMessage } from '@tarojs/taro'
-import { createPost, getPosts } from '../../lib/api'
+import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
+import { createCircle, createPost, getMyCircles, getPosts, joinCircle } from '../../lib/api'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/env'
 import { shareOf } from '../../lib/share'
@@ -60,17 +60,20 @@ const uploadImage = async (tempPath) => {
 }
 
 export default function Moments () {
+  const [tab, setTab] = useState('all')
   const [content, setContent] = useState('')
   const [posts, setPosts] = useState([])
+  const [circles, setCircles] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tempPath, setTempPath] = useState('')
   const [picked, setPicked] = useState(null)
   const [publishing, setPublishing] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   useShareAppMessage(() => shareOf('它食日记：看看毛孩子们的今日动态', '/pages/moments/index'))
 
-  const load = useCallback(async () => {
+  const loadAll = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -83,7 +86,29 @@ export default function Moments () {
     }
   }, [])
 
-  useEffect(() => { load() }, [load])
+  const loadCircles = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const list = await getMyCircles()
+      setCircles(Array.isArray(list) ? list : [])
+    } catch {
+      setError('加载失败，请检查网络后重试')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (tab === 'all') loadAll()
+    else loadCircles()
+  }, [tab, loadAll, loadCircles])
+
+  // 从圈子详情页返回时刷新列表
+  useDidShow(() => {
+    if (tab === 'all') loadAll()
+    else loadCircles()
+  })
 
   const pickImage = async () => {
     try {
@@ -150,7 +175,7 @@ export default function Moments () {
       setContent('')
       setTempPath('')
       setPicked(null)
-      load()
+      loadAll()
     } catch (e) {
       Taro.showToast({ title: ((e && e.message) || '发布失败').slice(0, 40), icon: 'none' })
     } finally {
@@ -158,69 +183,171 @@ export default function Moments () {
     }
   }
 
+  const onCreateCircle = async () => {
+    const res = await Taro.showModal({
+      title: '创建萌小圈',
+      editable: true,
+      placeholderText: '给圈子起个名字（20字以内）',
+      confirmText: '创建'
+    })
+    if (!res.confirm) return
+    const name = (res.content || '').trim()
+    if (!name) {
+      Taro.showToast({ title: '名字不能为空', icon: 'none' })
+      return
+    }
+    setBusy(true)
+    try {
+      const c = await createCircle(name)
+      Taro.showToast({ title: '创建成功', icon: 'success' })
+      loadCircles()
+      Taro.navigateTo({ url: '/pages/circle/index?id=' + c.id + '&name=' + encodeURIComponent(c.name) })
+    } catch (e) {
+      Taro.showToast({ title: ((e && e.message) || '创建失败').slice(0, 40), icon: 'none' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const onJoinCircle = async () => {
+    const res = await Taro.showModal({
+      title: '加入萌小圈',
+      editable: true,
+      placeholderText: '输入 6 位邀请码',
+      confirmText: '加入'
+    })
+    if (!res.confirm) return
+    const code = (res.content || '').trim().toUpperCase()
+    if (!code) {
+      Taro.showToast({ title: '请输入邀请码', icon: 'none' })
+      return
+    }
+    setBusy(true)
+    try {
+      const c = await joinCircle(code)
+      Taro.showToast({ title: c.already ? '已经在圈子里啦' : '加入成功', icon: 'success' })
+      loadCircles()
+      Taro.navigateTo({ url: '/pages/circle/index?id=' + c.id + '&name=' + encodeURIComponent(c.name) })
+    } catch (e) {
+      Taro.showToast({ title: ((e && e.message) || '加入失败').slice(0, 40), icon: 'none' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const goCircle = (c) => {
+    Taro.navigateTo({ url: '/pages/circle/index?id=' + c.id + '&name=' + encodeURIComponent(c.name) })
+  }
+
   return (
     <View className='mm-page'>
-      <View className='mm-pub'>
-        <View className='mm-pub-head'>
-          <Text className='mm-pub-emoji'>📝</Text>
-          <View className='mm-pub-head-txt'>
-            <Text className='mm-pub-title'>分享毛孩子日常</Text>
-            <Text className='mm-pub-sub'>发布内容前会自动进行安全检测</Text>
-          </View>
-        </View>
-        <Textarea
-          className='mm-pub-input'
-          placeholder='今天毛孩子吃了什么？有什么有趣的事？'
-          maxlength={500}
-          value={content}
-          onInput={(e) => setContent(e.detail.value)}
-        />
-        {tempPath && (
-          <View className='mm-pub-preview'>
-            <Image className='mm-pub-img' src={tempPath} mode='aspectFill' />
-            <View className='mm-pub-del' onClick={() => { setTempPath(''); setPicked(null) }}>✕</View>
-          </View>
-        )}
-        <View className='mm-pub-bar'>
-          <View className='mm-pub-add' onClick={pickImage}>
-            <Text className='mm-pub-add-icon'>🖼</Text>
-            <Text>{tempPath ? '换一张' : '加张图'}</Text>
-          </View>
-          <Button className='mm-pub-btn' disabled={publishing} loading={publishing} onClick={onPublish}>
-            {publishing ? '检测中…' : '发布'}
-          </Button>
-        </View>
+      <View className='mm-tabs'>
+        <View className={'mm-tab' + (tab === 'all' ? ' on' : '')} onClick={() => setTab('all')}>全部动态</View>
+        <View className={'mm-tab' + (tab === 'circles' ? ' on' : '')} onClick={() => setTab('circles')}>萌小圈</View>
       </View>
 
-      <View className='mm-list-head'>
-        <Text className='mm-section-title'>萌友动态</Text>
-        <Text className='mm-list-count'>{posts.length} 条</Text>
-      </View>
+      {tab === 'all' && (
+        <View>
+          <View className='mm-pub'>
+            <View className='mm-pub-head'>
+              <Text className='mm-pub-emoji'>📝</Text>
+              <View className='mm-pub-head-txt'>
+                <Text className='mm-pub-title'>分享毛孩子日常</Text>
+                <Text className='mm-pub-sub'>发布内容前会自动进行安全检测</Text>
+              </View>
+            </View>
+            <Textarea
+              className='mm-pub-input'
+              placeholder='今天毛孩子吃了什么？有什么有趣的事？'
+              maxlength={500}
+              value={content}
+              onInput={(e) => setContent(e.detail.value)}
+            />
+            {tempPath && (
+              <View className='mm-pub-preview'>
+                <Image className='mm-pub-img' src={tempPath} mode='aspectFill' />
+                <View className='mm-pub-del' onClick={() => { setTempPath(''); setPicked(null) }}>✕</View>
+              </View>
+            )}
+            <View className='mm-pub-bar'>
+              <View className='mm-pub-add' onClick={pickImage}>
+                <Text className='mm-pub-add-icon'>🖼</Text>
+                <Text>{tempPath ? '换一张' : '加张图'}</Text>
+              </View>
+              <Button className='mm-pub-btn' disabled={publishing} loading={publishing} onClick={onPublish}>
+                {publishing ? '检测中…' : '发布'}
+              </Button>
+            </View>
+          </View>
 
-      {loading && <View className='mm-tip'>加载中…</View>}
-      {error && <View className='mm-tip'>{error}</View>}
+          <View className='mm-list-head'>
+            <Text className='mm-section-title'>萌友动态</Text>
+            <Text className='mm-list-count'>{posts.length} 条</Text>
+          </View>
 
-      {!loading && !error && posts.length === 0 && (
-        <View className='mm-empty'>
-          <Text className='mm-empty-paw'>🐾</Text>
-          <Text className='mm-empty-title'>还没有动态</Text>
-          <Text className='mm-empty-desc'>发布第一条，和大家分享毛孩子的今天吧</Text>
+          {loading && <View className='mm-tip'>加载中…</View>}
+          {error && <View className='mm-tip'>{error}</View>}
+
+          {!loading && !error && posts.length === 0 && (
+            <View className='mm-empty'>
+              <Text className='mm-empty-paw'>🐾</Text>
+              <Text className='mm-empty-title'>还没有动态</Text>
+              <Text className='mm-empty-desc'>发布第一条，和大家分享毛孩子的今天吧</Text>
+            </View>
+          )}
+
+          {posts.map((p) => (
+            <View key={p.id} className='mm-card'>
+              <View className='mm-card-head'>
+                <View className='mm-card-avatar'>{(EMOJIS[(p.nickname || '毛孩子家长').length % EMOJIS.length])}</View>
+                <View className='mm-card-meta'>
+                  <Text className='mm-card-name'>{p.nickname || '毛孩子家长'}</Text>
+                  <Text className='mm-card-time'>{timeText(p.created_at)}</Text>
+                </View>
+              </View>
+              {p.content && <Text className='mm-card-content'>{p.content}</Text>}
+              {p.image_url && <Image className='mm-card-img' src={p.image_url} mode='widthFix' />}
+            </View>
+          ))}
         </View>
       )}
 
-      {posts.map((p) => (
-        <View key={p.id} className='mm-card'>
-          <View className='mm-card-head'>
-            <View className='mm-card-avatar'>{(EMOJIS[(p.nickname || '毛孩子家长').length % EMOJIS.length])}</View>
-            <View className='mm-card-meta'>
-              <Text className='mm-card-name'>{p.nickname || '毛孩子家长'}</Text>
-              <Text className='mm-card-time'>{timeText(p.created_at)}</Text>
+      {tab === 'circles' && (
+        <View>
+          {loading && <View className='mm-tip'>加载中…</View>}
+          {error && <View className='mm-tip'>{error}</View>}
+
+          {!loading && !error && circles.length === 0 && (
+            <View className='mm-empty'>
+              <Text className='mm-empty-paw'>🐾</Text>
+              <Text className='mm-empty-title'>还没有加入萌小圈</Text>
+              <Text className='mm-empty-desc'>创建一个小圈，邀请熟人一起分享毛孩子日常</Text>
+              <View className='mm-circle-actions'>
+                <Button className='mm-btn-primary' disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 创建圈子</Button>
+                <Button className='mm-btn-ghost' disabled={busy} onClick={onJoinCircle}>输入邀请码加入</Button>
+              </View>
             </View>
-          </View>
-          {p.content && <Text className='mm-card-content'>{p.content}</Text>}
-          {p.image_url && <Image className='mm-card-img' src={p.image_url} mode='widthFix' />}
+          )}
+
+          {circles.map((c) => (
+            <View key={c.id} className='mm-circle-card' onClick={() => goCircle(c)}>
+              <View className='mm-circle-avatar'>🐾</View>
+              <View className='mm-circle-main'>
+                <Text className='mm-circle-name'>{c.name}</Text>
+                <Text className='mm-circle-sub'>{c.member_count} 位成员 · 圈内动态只有成员可见</Text>
+              </View>
+              <Text className='mm-circle-arrow'>›</Text>
+            </View>
+          ))}
+
+          {!loading && !error && circles.length > 0 && (
+            <View className='mm-circle-actions-row'>
+              <Button className='mm-btn-ghost' disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 再建一个</Button>
+              <Button className='mm-btn-ghost' disabled={busy} onClick={onJoinCircle}>邀请码加入</Button>
+            </View>
+          )}
         </View>
-      ))}
+      )}
     </View>
   )
 }

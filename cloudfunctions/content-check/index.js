@@ -7,6 +7,12 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 // 场景枚举：1 资料 / 2 评论 / 3 论坛 / 4 社交日志
 const SCENE_FORUM = 3
 const CONTENT_MAX = 500
+// 圈子风控
+const MAX_CIRCLES_PER_USER = 10
+const MAX_MEMBERS_PER_CIRCLE = 50
+const MAX_JOINS_PER_CODE_PER_DAY = 20
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 去掉易混的 0/O/1/I
+const CODE_LEN = 6
 
 async function supabase (path, options = {}) {
   const res = await fetch(SUPABASE_URL + path, {
@@ -57,6 +63,28 @@ async function getUser (openid) {
   return { id: FIXED_USER_ID, nickname: '毛孩子家长', avatar_url: '' }
 }
 
+function genInviteCode () {
+  let code = ''
+  for (let i = 0; i < CODE_LEN; i++) {
+    code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]
+  }
+  return code
+}
+
+async function createUniqueInviteCode () {
+  for (let i = 0; i < 5; i++) {
+    const code = genInviteCode()
+    const dup = await supabase('/rest/v1/circles?select=id&invite_code=eq.' + code)
+    if (!(Array.isArray(dup) && dup.length > 0)) return code
+  }
+  throw new Error('邀请码生成失败，请重试')
+}
+
+async function isCircleMember (circleId, userId) {
+  const rows = await supabase('/rest/v1/circle_members?select=id&circle_id=eq.' + circleId + '&user_id=eq.' + userId)
+  return Array.isArray(rows) && rows.length > 0
+}
+
 exports.main = async (event = {}) => {
   const { OPENID } = cloud.getWXContext()
   if (!OPENID) return { ok: false, error: '参数不完整：缺少 openid' }
@@ -94,6 +122,10 @@ exports.main = async (event = {}) => {
           }
         }
         const user = await getUser(OPENID)
+        const circleId = String(event.circleId || '').trim() || null
+        if (circleId && !(await isCircleMember(circleId, user.id))) {
+          return { ok: false, error: '你还不是该圈子成员，无法发布' }
+        }
         const rows = await supabase('/rest/v1/posts', {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
@@ -101,15 +133,122 @@ exports.main = async (event = {}) => {
             user_id: user.id,
             nickname: user.nickname,
             content,
-            image_url: imageUrl || null
+            image_url: imageUrl || null,
+            circle_id: circleId
           }
         })
         data = Array.isArray(rows) ? rows[0] : rows
         break
       }
       case 'getPosts':
-        data = await supabase('/rest/v1/posts?select=*&order=created_at.desc&limit=50')
+        // 仅公域动态；圈内动态走 getCirclePosts（成员校验）
+        data = await supabase('/rest/v1/posts?select=*&circle_id=is.null&order=created_at.desc&limit=50')
         break
+      case 'createCircle': {
+        const name = String(event.name || '').trim().slice(0, 20)
+        if (!name) return { ok: false, error: '圈子名称不能为空' }
+        const user = await getUser(OPENID)
+        const myCount = await supabase('/rest/v1/circle_members?select=id&user_id=eq.' + user.id)
+        if (Array.isArray(myCount) && myCount.length >= MAX_CIRCLES_PER_USER) {
+          return { ok: false, error: '最多加入 10 个圈子' }
+        }
+        const inviteCode = await createUniqueInviteCode()
+        const circle = await supabase('/rest/v1/circles', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: { name, invite_code: inviteCode, owner_id: user.id }
+        })
+        const created = Array.isArray(circle) ? circle[0] : circle
+        if (!created || !created.id) return { ok: false, error: '创建圈子失败' }
+        await supabase('/rest/v1/circle_members', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: { circle_id: created.id, user_id: user.id, role: 'owner' }
+        })
+        data = { id: created.id, name: created.name, invite_code: created.invite_code }
+        break
+      }
+      case 'joinCircle': {
+        const inviteCode = String(event.inviteCode || '').trim().toUpperCase()
+        if (!inviteCode) return { ok: false, error: '请输入邀请码' }
+        const circles = await supabase('/rest/v1/circles?select=*&invite_code=eq.' + inviteCode)
+        const circle = Array.isArray(circles) && circles[0]
+        if (!circle) return { ok: false, error: '邀请码不存在' }
+        const user = await getUser(OPENID)
+        if (await isCircleMember(circle.id, user.id)) {
+          return { ok: true, data: { id: circle.id, name: circle.name, already: true } }
+        }
+        const myCount = await supabase('/rest/v1/circle_members?select=id&user_id=eq.' + user.id)
+        if (Array.isArray(myCount) && myCount.length >= MAX_CIRCLES_PER_USER) {
+          return { ok: false, error: '最多加入 10 个圈子' }
+        }
+        const memberCount = await supabase('/rest/v1/circle_members?select=id&circle_id=eq.' + circle.id)
+        if (Array.isArray(memberCount) && memberCount.length >= MAX_MEMBERS_PER_CIRCLE) {
+          return { ok: false, error: '该圈子人数已满' }
+        }
+        const today = new Date()
+        today.setHours(0, 0, 0, 0)
+        const joinLogs = await supabase(
+          '/rest/v1/circle_join_logs?select=id&circle_id=eq.' + circle.id + '&joined_at=gte.' + today.toISOString()
+        )
+        if (Array.isArray(joinLogs) && joinLogs.length >= MAX_JOINS_PER_CODE_PER_DAY) {
+          return { ok: false, error: '该邀请码今日加入次数已达上限' }
+        }
+        await supabase('/rest/v1/circle_members', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: { circle_id: circle.id, user_id: user.id, role: 'member' }
+        })
+        await supabase('/rest/v1/circle_join_logs', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: { circle_id: circle.id, user_id: user.id }
+        })
+        data = { id: circle.id, name: circle.name, already: false }
+        break
+      }
+      case 'getMyCircles': {
+        const user = await getUser(OPENID)
+        const rows = await supabase(
+          '/rest/v1/circle_members?select=circle_id,joined_at,circles(name,owner_id,invite_code,created_at)&user_id=eq.' + user.id + '&order=joined_at.desc'
+        )
+        const list = Array.isArray(rows) ? rows : []
+        data = await Promise.all(list.map(async (row) => {
+          const c = row.circles || {}
+          const members = await supabase('/rest/v1/circle_members?select=id&circle_id=eq.' + row.circle_id)
+          return {
+            id: row.circle_id,
+            name: c.name || '',
+            owner_id: c.owner_id || '',
+            invite_code: c.invite_code || '',
+            member_count: Array.isArray(members) ? members.length : 0,
+            joined_at: row.joined_at
+          }
+        }))
+        break
+      }
+      case 'getCirclePosts': {
+        const circleId = String(event.circleId || '').trim()
+        if (!circleId) return { ok: false, error: '缺少圈子 id' }
+        const user = await getUser(OPENID)
+        if (!(await isCircleMember(circleId, user.id))) {
+          return { ok: false, error: '你还不是该圈子成员' }
+        }
+        data = await supabase('/rest/v1/posts?select=*&circle_id=eq.' + circleId + '&order=created_at.desc&limit=50')
+        break
+      }
+      case 'leaveCircle': {
+        const circleId = String(event.circleId || '').trim()
+        if (!circleId) return { ok: false, error: '缺少圈子 id' }
+        const user = await getUser(OPENID)
+        const rows = await supabase('/rest/v1/circle_members?select=id,role&circle_id=eq.' + circleId + '&user_id=eq.' + user.id)
+        const member = Array.isArray(rows) && rows[0]
+        if (!member) return { ok: false, error: '你还不是该圈子成员' }
+        if (member.role === 'owner') return { ok: false, error: '圈主不能退出圈子' }
+        await supabase('/rest/v1/circle_members?id=eq.' + member.id, { method: 'DELETE' })
+        data = { id: circleId }
+        break
+      }
       default:
         return { ok: false, error: '未知操作: ' + op }
     }

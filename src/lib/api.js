@@ -67,7 +67,12 @@ const cloudApi = {
   addHistory: (petId, foodNames, results, kind) => cloudCall('data', { op: 'addHistory', petId, foodNames, results, kind: kind || 'check' }),
   updateProfile: (input) => cloudCall('data', { op: 'updateProfile', input }),
   getPosts: () => cloudCall('content-check', { op: 'getPosts' }),
-  createPost: (content, imageUrl) => cloudCall('content-check', { op: 'createPost', content, imageUrl })
+  createPost: (content, imageUrl, circleId) => cloudCall('content-check', { op: 'createPost', content, imageUrl, circleId }),
+  createCircle: (name) => cloudCall('content-check', { op: 'createCircle', name }),
+  joinCircle: (inviteCode) => cloudCall('content-check', { op: 'joinCircle', inviteCode }),
+  getMyCircles: () => cloudCall('content-check', { op: 'getMyCircles' }),
+  getCirclePosts: (circleId) => cloudCall('content-check', { op: 'getCirclePosts', circleId }),
+  leaveCircle: (circleId) => cloudCall('content-check', { op: 'leaveCircle', circleId })
 }
 
 const useCloud = () => !!Taro.cloud
@@ -82,4 +87,10 @@ export function addHistory (petId, foodNames, results, kind) { return useCloud()
 export function updateProfile (input) { return useCloud() ? cloudApi.updateProfile(input) : rest.updateProfile(input) }
 export function getPosts () { return useCloud() ? cloudApi.getPosts() : rest.getPosts() }
 // 发布动态必须经过内容安全检测：只走云函数，禁止游客直连写库
-export function createPost (content, imageUrl) { return cloudApi.createPost(content, imageUrl) }
+export function createPost (content, imageUrl, circleId) { return cloudApi.createPost(content, imageUrl, circleId) }
+// 圈子相关全部走云函数（成员校验 + 内容安全），禁止游客直连
+export function createCircle (name) { return cloudApi.createCircle(name) }
+export function joinCircle (inviteCode) { return cloudApi.joinCircle(inviteCode) }
+export function getMyCircles () { return cloudApi.getMyCircles() }
+export function getCirclePosts (circleId) { return cloudApi.getCirclePosts(circleId) }
+export function leaveCircle (circleId) { return cloudApi.leaveCircle(circleId) }
