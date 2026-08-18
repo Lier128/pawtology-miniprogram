@@ -8,6 +8,7 @@ create table if not exists public.circles (
   owner_id uuid not null,
   created_at timestamptz not null default now()
 );
+alter table public.circles enable row level security;
 
 create table if not exists public.circle_members (
   id uuid primary key default gen_random_uuid(),
@@ -17,6 +18,7 @@ create table if not exists public.circle_members (
   joined_at timestamptz not null default now(),
   unique (circle_id, user_id)
 );
+alter table public.circle_members enable row level security;
 
 -- 邀请码加入日志：用于单码每日加入次数限流（防枚举）
 create table if not exists public.circle_join_logs (
@@ -25,6 +27,7 @@ create table if not exists public.circle_join_logs (
   user_id uuid not null,
   joined_at timestamptz not null default now()
 );
+alter table public.circle_join_logs enable row level security;
 
 alter table public.posts
   add column if not exists circle_id uuid
