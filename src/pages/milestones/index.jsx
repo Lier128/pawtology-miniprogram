@@ -249,7 +249,7 @@ export default function Milestones () {
                       </View>
                     </View>
                     {m.content && <Text className='ms-card-content'>{m.content}</Text>}
-                    {m.image_url && <Image className='ms-card-img' src={m.image_url} mode='widthFix' />}
+                    {m.image_url && <Image className='ms-card-img' src={m.image_url} mode='aspectFill' />}
                   </View>
                 ))}
               </View>
@@ -274,6 +274,7 @@ export default function Milestones () {
             <Textarea
               className='ms-textarea'
               placeholder='细节（可选）：当时什么场景、毛孩子的反应…'
+              placeholderClass='ms-placeholder'
               maxlength={500}
               value={form.content}
               onInput={(e) => setForm((s) => ({ ...s, content: e.detail.value }))}

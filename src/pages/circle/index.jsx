@@ -148,7 +148,7 @@ export default function Circle () {
             </View>
           </View>
           {p.content && <Text className='ci-card-content'>{p.content}</Text>}
-          {p.image_url && <Image className='ci-card-img' src={p.image_url} mode='widthFix' />}
+          {p.image_url && <Image className='ci-card-img' src={p.image_url} mode='aspectFill' />}
         </View>
       ))}
 

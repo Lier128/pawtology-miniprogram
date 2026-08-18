@@ -29,6 +29,7 @@ async function supabase (path, options = {}) {
     const detail = await res.text().catch(() => '')
     throw new Error('DB HTTP ' + res.status + ' ' + detail.slice(0, 160))
   }
+  if (res.status === 204) return null
   return res.json()
 }
 

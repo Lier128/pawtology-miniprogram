@@ -78,7 +78,7 @@ export default function Topic () {
             </View>
           </View>
           {p.content && <Text className='tp-card-content'>{p.content}</Text>}
-          {p.image_url && <Image className='tp-card-img' src={p.image_url} mode='widthFix' />}
+          {p.image_url && <Image className='tp-card-img' src={p.image_url} mode='aspectFill' />}
         </View>
       ))}
     </View>

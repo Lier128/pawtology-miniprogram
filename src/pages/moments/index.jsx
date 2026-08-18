@@ -192,7 +192,7 @@ export default function Moments () {
                 </View>
               </View>
               {p.content && <Text className='mm-card-content'>{renderContent(p.content, goTag)}</Text>}
-              {p.image_url && <Image className='mm-card-img' src={p.image_url} mode='widthFix' />}
+              {p.image_url && <Image className='mm-card-img' src={p.image_url} mode='aspectFill' />}
             </View>
           ))}
         </View>
