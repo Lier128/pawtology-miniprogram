@@ -184,7 +184,7 @@ export default function PetForm () {
         name: values.name.trim(),
         type: values.type,
         breed: values.breed.trim(),
-        age: normalizeAge(values.age) || undefined,
+        age: normalizeAge(values.age) || '未知',
         weight: Number(values.weight),
         gender: values.gender || '未设置',
         diseases: values.diseases,

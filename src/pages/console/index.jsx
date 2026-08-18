@@ -29,6 +29,7 @@ const avatarOf = (type) => (type === '狗' ? dogAvatar : catAvatar)
 const ageText = (a) => {
   if (a === null || a === undefined || a === '') return '年龄未知'
   const t = String(a).trim()
+  if (t === '未知') return '年龄未知'
   return /^\d+(\.\d+)?$/.test(t) ? t + '岁' : t
 }
 

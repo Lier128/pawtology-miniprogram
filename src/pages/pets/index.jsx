@@ -44,6 +44,7 @@ const avatarOf = (type) => (type === '狗' ? dogAvatar : catAvatar)
 const ageText = (a) => {
   if (a === null || a === undefined || a === '') return '年龄未知'
   const t = String(a).trim()
+  if (t === '未知') return '年龄未知'
   return /^\d+(\.\d+)?$/.test(t) ? t + '岁' : t
 }
 
@@ -166,14 +167,21 @@ export default function PetList () {
     })
   }
 
+  const needPet = (msg) => {
+    if (currentPet) return true
+    Taro.showToast({ title: msg || '请先添加毛孩子档案', icon: 'none' })
+    return false
+  }
+
   const goConsole = () => {
-    if (!currentPet) return
+    if (!needPet()) return
     Taro.navigateTo({ url: '/pages/console/index?id=' + currentPet.id })
   }
 
-  const goHistory = () => { if (currentPet) Taro.navigateTo({ url: '/pages/history/index?id=' + currentPet.id }) }
-  const goPhoto = () => { if (currentPet) Taro.navigateTo({ url: '/pages/photo/index?id=' + currentPet.id }) }
+  const goHistory = () => { if (needPet()) Taro.navigateTo({ url: '/pages/history/index?id=' + currentPet.id }) }
+  const goPhoto = () => { if (needPet()) Taro.navigateTo({ url: '/pages/photo/index?id=' + currentPet.id }) }
   const goFoods = () => { Taro.navigateTo({ url: '/pages/foods/index' }) }
+  const goMoments = () => { Taro.navigateTo({ url: '/pages/moments/index' }) }
   const goProfile = () => { Taro.navigateTo({ url: '/pages/profile/index' }) }
 
   const renderPet = (p) => (
@@ -233,10 +241,9 @@ export default function PetList () {
       </View>
 
       <View className='mh-body'>
-        {currentPet && (
-          <View>
-            <View className='mh-section-title'>快捷服务</View>
-            <View className='mh-grid2'>
+        <View>
+          <View className='mh-section-title'>快捷服务</View>
+          <View className='mh-grid2'>
               <View className='mh-quick orange' onClick={goConsole}>
                 <Text className='tile'>🍽️</Text>
                 <View className='mh-quick-txt'>
@@ -279,9 +286,15 @@ export default function PetList () {
                   <Text className='desc'>再添一位宝贝</Text>
                 </View>
               </View>
-            </View>
+              <View className='mh-quick peach' onClick={goMoments}>
+                <Text className='tile'>💬</Text>
+                <View className='mh-quick-txt'>
+                  <Text className='name'>宠物动态</Text>
+                  <Text className='desc'>分享毛孩子日常</Text>
+                </View>
+              </View>
           </View>
-        )}
+        </View>
 
         <View className='mh-section-title'>我的宝贝</View>
 
