@@ -316,6 +316,8 @@
   background: #FFFFFF;
   border-radius: 16px;
   padding: 10px 12px;
+  height: 64px;
+  box-sizing: border-box;
   box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
   display: flex;
   align-items: center;
@@ -353,6 +355,10 @@
   font-size: 11px;
   color: #6E9B9B;
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .mh-recent {
