@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { View, Text, Image, Button, ScrollView } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
+import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { getPets, addHistory } from '../../lib/api'
 import { analyzePhoto } from '../../lib/ai'
 import AnalyzingOverlay from '../../components/AnalyzingOverlay'
+import { shareOf } from '../../lib/share'
 import catAvatar from '../../assets/cat-avatar.png'
 import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
@@ -20,6 +21,7 @@ const avatarOf = (type) => (type === '狗' ? dogAvatar : catAvatar)
 export default function Photo () {
   const router = Taro.getCurrentInstance().router
   const initialId = router && router.params && router.params.id
+  useShareAppMessage(() => shareOf('我给毛孩子的这顿饭拍了张照，你也来试试'))
   const [pets, setPets] = useState([])
   const [petId, setPetId] = useState(initialId || null)
   const [preview, setPreview] = useState('')

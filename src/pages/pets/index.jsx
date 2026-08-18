@@ -1,9 +1,14 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { View, Text, Image, Button } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
+import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { deletePet, getFoods, getHistory, getPets } from '../../lib/api'
 import { ensureLogin, getUser } from '../../lib/auth'
 import ResultSheet from '../../components/ResultSheet'
+import ShareSheet from '../../components/ShareSheet'
+import WxacodeModal from '../../components/WxacodeModal'
+import UpdateDialog from '../../components/UpdateDialog'
+import { shareOf, SHARE_TITLE } from '../../lib/share'
+import { hasPendingUpdate, shouldShowReleaseNotes } from '../../lib/update'
 import catAvatar from '../../assets/cat-avatar.png'
 import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
@@ -52,6 +57,28 @@ export default function PetList () {
   const [heroAvatar, setHeroAvatar] = useState(Math.random() < 0.5 ? dogAvatar : catAvatar)
   const [replay, setReplay] = useState(null)
   const [expanded, setExpanded] = useState(false)
+  const [showShare, setShowShare] = useState(false)
+  const [showCode, setShowCode] = useState(false)
+  const [showUpdate, setShowUpdate] = useState(false)
+  const [updatePending, setUpdatePending] = useState(false)
+
+  useShareAppMessage(() => shareOf('我在用它食日记给毛孩子查饭，你也来试试', '/pages/pets/index'))
+  useShareTimeline(() => ({ title: SHARE_TITLE, query: 'from=timeline' }))
+
+  useEffect(() => {
+    if (!showUpdate) return
+    const timer = setInterval(() => {
+      if (hasPendingUpdate()) {
+        setUpdatePending(true)
+        clearInterval(timer)
+      }
+    }, 1000)
+    const stopper = setTimeout(() => clearInterval(timer), 60000)
+    return () => {
+      clearInterval(timer)
+      clearTimeout(stopper)
+    }
+  }, [showUpdate])
 
   const load = useCallback(async () => {
     await ensureLogin()
@@ -91,6 +118,9 @@ export default function PetList () {
   }, [])
 
   useDidShow(() => { load(); setHeroAvatar(Math.random() < 0.5 ? dogAvatar : catAvatar) })
+  useDidShow(() => {
+    if (shouldShowReleaseNotes()) setShowUpdate(true)
+  })
 
   const currentPet = pets.find((p) => p.id === recentPetId) || pets[0] || null
   const totalChecks = recent.reduce((n, h) => n + (Array.isArray(h.food_names) ? h.food_names.length : 0), 0)
@@ -191,6 +221,7 @@ export default function PetList () {
   return (
     <View className='mh-page'>
       <View className='mh-hero'>
+        <View className='mh-hero-share' onClick={() => setShowShare(true)}>分享</View>
         <Image className='mh-hero-avatar' src={heroAvatar} mode='aspectFit' />
         <View className='mh-hero-greet'>Hi，{greeting}</View>
         <View className='mh-hero-sub'>愿每一天都和毛孩子更亲近</View>
@@ -332,6 +363,14 @@ export default function PetList () {
       {replay && (
         <ResultSheet record={replay} pet={currentPet} foodMap={foodMap} onClose={() => setReplay(null)} />
       )}
+
+      <ShareSheet
+        visible={showShare}
+        onClose={() => setShowShare(false)}
+        onOpenCode={() => { setShowShare(false); setShowCode(true) }}
+      />
+      <WxacodeModal visible={showCode} onClose={() => setShowCode(false)} />
+      <UpdateDialog visible={showUpdate} pending={updatePending} onClose={() => setShowUpdate(false)} />
     </View>
   )
 }

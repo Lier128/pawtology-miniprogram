@@ -2,11 +2,23 @@ import { Component } from 'react'
 import Taro from '@tarojs/taro'
 import { CLOUD_ENV } from './config/env'
 import { ensureLogin } from './lib/auth'
+import { checkUpdate } from './lib/update'
 import './app.scss'
 
 class App extends Component {
   componentDidMount () {
     this.initCloud()
+    this.initShareAndUpdate()
+  }
+
+  initShareAndUpdate () {
+    try {
+      const wxApi = typeof wx !== 'undefined' ? wx : Taro
+      if (typeof wxApi.showShareMenu === 'function') {
+        wxApi.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })
+      }
+    } catch (e) {}
+    checkUpdate()
   }
 
   async initCloud () {

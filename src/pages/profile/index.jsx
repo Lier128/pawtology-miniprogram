@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { View, Text, Image, Input, Button } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
+import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { getPets, getHistory, updateProfile } from '../../lib/api'
 import { getUser, setUser, clearUser, isGuest } from '../../lib/auth'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import { FIXED_USER_ID } from '../../lib/constants'
+import { shareOf } from '../../lib/share'
 import catAvatar from '../../assets/cat-avatar.png'
 import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
 
 export default function Profile () {
   const [user, setUserState] = useState(getUser())
+  useShareAppMessage(() => shareOf())
   const [stats, setStats] = useState(null)
   const [editing, setEditing] = useState(false)
   const [nickname, setNickname] = useState('')

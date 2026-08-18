@@ -10,6 +10,20 @@
   border-radius: 22px;
   background: linear-gradient(135deg, #FFFFFF 0%, #E9F8F8 60%, #FFF1E6 120%);
   box-shadow: 0 8px 24px rgba(18, 86, 86, 0.10);
+  position: relative;
+}
+
+.mh-hero-share {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #187373;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgba(18, 86, 86, 0.12);
 }
 
 .mh-hero-avatar {

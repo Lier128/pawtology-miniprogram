@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { View, Text, Image } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import Taro, { useShareAppMessage } from '@tarojs/taro'
 import homeLogo from '../../assets/home-logo.png'
+import { shareOf } from '../../lib/share'
 import './index.scss'
 
 export default function Index () {
   const [count, setCount] = useState(3)
+  useShareAppMessage(() => shareOf('它食日记：给毛孩子的每顿饭把关', '/pages/index/index'))
 
   useEffect(() => {
     const timer = setTimeout(() => {

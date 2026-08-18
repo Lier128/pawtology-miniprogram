@@ -1,0 +1,95 @@
+.ud-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 40, 40, 0.45);
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ud-card {
+  width: 300px;
+  background: #FFFFFF;
+  border-radius: 24px;
+  padding: 24px 20px 18px;
+  box-shadow: 0 12px 32px rgba(18, 86, 86, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ud-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #187373;
+  background: #E9F8F8;
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.ud-title {
+  margin-top: 12px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #125656;
+}
+
+.ud-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #8FB5B1;
+}
+
+.ud-notes {
+  margin-top: 14px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ud-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ud-note-dot {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #EDF7F1;
+  color: #1F8A58;
+  font-size: 11px;
+  text-align: center;
+  line-height: 18px;
+  margin-top: 1px;
+}
+
+.ud-note-text {
+  font-size: 13px;
+  color: #0E4343;
+  line-height: 1.5;
+}
+
+.ud-btn {
+  margin-top: 18px;
+  width: 100%;
+  height: 44px;
+  line-height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F0813D, #E8722A);
+  color: #FFF;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 10px 20px rgba(232, 114, 42, 0.32);
+}
+
+.ud-skip {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #8FB5B1;
+}

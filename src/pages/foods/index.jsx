@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { getFoods } from '../../lib/api'
 import { CATEGORIES } from '../../lib/constants'
 import { searchFoods } from '../../lib/search'
 import { MEDICINES } from '../../data/medicines'
 import { getFoodDetail } from '../../data/foodDetails'
+import { shareOf } from '../../lib/share'
 import './index.scss'
 
 const MED_TAB = '药品'
@@ -33,6 +34,7 @@ function DetailSection ({ icon, title, items }) {
 }
 
 export default function Foods () {
+  useShareAppMessage(() => shareOf('我用它食日记查毛孩子能不能吃，你也来试试'))
   const [foods, setFoods] = useState([])
   const [tab, setTab] = useState(CATEGORIES[0])
   const [query, setQuery] = useState('')

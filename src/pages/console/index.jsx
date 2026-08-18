@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { View, Text, Image, Input, Button, ScrollView } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { getFoods, getPets, addHistory } from '../../lib/api'
 import { checkMeal } from '../../lib/ai'
 import { searchFoods } from '../../lib/search'
 import { CATEGORIES } from '../../lib/constants'
 import AnalyzingOverlay from '../../components/AnalyzingOverlay'
+import { shareOf } from '../../lib/share'
 import catAvatar from '../../assets/cat-avatar.png'
 import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
@@ -34,6 +35,7 @@ const ageText = (a) => {
 export default function Console () {
   const router = Taro.getCurrentInstance().router
   const initialId = router && router.params && router.params.id
+  useShareAppMessage(() => shareOf('我用它食日记给毛孩子做食物安检，你也来试试'))
   const [pets, setPets] = useState([])
   const [petId, setPetId] = useState(initialId || null)
   const [foods, setFoods] = useState([])
