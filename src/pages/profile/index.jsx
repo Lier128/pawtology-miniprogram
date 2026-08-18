@@ -6,6 +6,7 @@ import { getUser, setUser, clearUser, isGuest } from '../../lib/auth'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import { FIXED_USER_ID } from '../../lib/constants'
 import { shareOf } from '../../lib/share'
+import BrandModal from '../../components/BrandModal'
 import catAvatar from '../../assets/cat-avatar.png'
 import dogAvatar from '../../assets/dog-avatar.png'
 import './index.scss'
@@ -18,6 +19,7 @@ export default function Profile () {
   const [nickname, setNickname] = useState('')
   const [heroAvatar, setHeroAvatar] = useState(Math.random() < 0.5 ? dogAvatar : catAvatar)
   const [saving, setSaving] = useState(false)
+  const [showLogout, setShowLogout] = useState(false)
 
   const loadStats = () => {
     (async () => {
@@ -119,14 +121,7 @@ export default function Profile () {
     }
   }
 
-  const onLogout = async () => {
-    const modal = await Taro.showModal({
-      title: '退出登录',
-      content: '确定退出当前账号吗？退出后回到游客模式。',
-      confirmText: '退出',
-      confirmColor: '#D64545'
-    })
-    if (!modal.confirm) return
+  const doLogout = () => {
     clearUser()
     setUserState(null)
     Taro.reLaunch({ url: '/pages/pets/index' })
@@ -179,7 +174,7 @@ export default function Profile () {
           <Text className='ico peach'>🐾</Text><Text className='txt'>关于 Pawtology</Text><Text className='arrow'>›</Text>
         </View>
         {!guest && (
-          <View className='mh-menu-item danger' onClick={onLogout}>
+          <View className='mh-menu-item danger' onClick={() => setShowLogout(true)}>
             <Text className='ico red'>⏻</Text><Text className='txt'>退出登录</Text>
           </View>
         )}
@@ -196,6 +191,16 @@ export default function Profile () {
           </View>
         </View>
       )}
+      <BrandModal
+        visible={showLogout}
+        icon='👋'
+        title='退出登录'
+        content='确定退出当前账号吗？退出后回到游客模式。'
+        confirmText='退出'
+        tone='danger'
+        onConfirm={doLogout}
+        onCancel={() => setShowLogout(false)}
+      />
     </View>
   )
 }

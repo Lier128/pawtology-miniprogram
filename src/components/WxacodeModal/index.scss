@@ -27,8 +27,29 @@
 
 .wm-loading {
   margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.wm-spin {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #E9F8F8;
+  border-top-color: #187373;
+  border-right-color: #E8722A;
+  animation: wm-spin 0.9s linear infinite;
+}
+
+.wm-loading-text {
   font-size: 13px;
   color: #8FB5B1;
+}
+
+@keyframes wm-spin {
+  to { transform: rotate(360deg); }
 }
 
 .wm-error {

@@ -1,0 +1,89 @@
+.bm-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 40, 40, 0.45);
+  z-index: 260;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bm-card {
+  width: 300px;
+  background: #FFFFFF;
+  border-radius: 24px;
+  padding: 26px 20px 18px;
+  box-shadow: 0 12px 32px rgba(18, 86, 86, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.bm-icon {
+  font-size: 38px;
+  line-height: 1;
+}
+
+.bm-title {
+  margin-top: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #125656;
+  text-align: center;
+}
+
+.bm-content {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #0E4343;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.bm-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #F4FAFA;
+  color: #234B4B;
+  font-size: 15px;
+  text-align: center;
+}
+
+.bm-btns {
+  margin-top: 22px;
+  width: 100%;
+  display: flex;
+  gap: 12px;
+}
+
+.bm-btn {
+  flex: 1;
+  height: 44px;
+  line-height: 44px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bm-cancel {
+  background: #F4FAFA;
+  color: #6E9B9B;
+}
+
+.bm-confirm {
+  background: linear-gradient(135deg, #125656 0%, #187373 100%);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 8px 16px rgba(18, 86, 86, 0.25);
+}
+
+.bm-confirm.danger {
+  background: linear-gradient(135deg, #E25757 0%, #D64545 100%);
+  box-shadow: 0 8px 16px rgba(214, 69, 69, 0.28);
+}

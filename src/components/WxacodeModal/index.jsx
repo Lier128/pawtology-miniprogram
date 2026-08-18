@@ -60,7 +60,12 @@ export default function WxacodeModal ({ visible = false, onClose }) {
     <View className='wm-mask'>
       <View className='wm-card'>
         <View className='wm-title'>它食日记 · 小程序码</View>
-        {loading && <View className='wm-loading'>生成中…</View>}
+        {loading && (
+          <View className='wm-loading'>
+            <View className='wm-spin' />
+            <Text className='wm-loading-text'>正在生成小程序码…</Text>
+          </View>
+        )}
         {error && !loading && (
           <View className='wm-error'>
             <View className='wm-error-text'>{error}</View>

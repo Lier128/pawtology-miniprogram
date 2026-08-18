@@ -7,6 +7,7 @@ import { searchFoods } from '../../lib/search'
 import { MEDICINES } from '../../data/medicines'
 import { getFoodDetail } from '../../data/foodDetails'
 import { shareOf } from '../../lib/share'
+import BrandLoading from '../../components/BrandLoading'
 import './index.scss'
 
 const MED_TAB = '药品'
@@ -127,7 +128,7 @@ export default function Foods () {
         <View className='mh-body'>
           <View className='mh-section-title'>{tab} · {loading ? '…' : items.length} 种</View>
           {loading ? (
-            <View className='mh-empty'><Text className='paw'>🍖</Text><Text className='title'>正在搬食材…</Text></View>
+            <BrandLoading text='正在搬食材…' />
           ) : items.length === 0 ? (
             <View className='mh-empty'><Text className='paw'>🔍</Text><Text className='title'>没搜到这种食物</Text><Text className='desc'>换个名字或拼音首字母试试</Text></View>
           ) : (

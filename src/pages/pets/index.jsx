@@ -7,6 +7,8 @@ import ResultSheet from '../../components/ResultSheet'
 import ShareSheet from '../../components/ShareSheet'
 import WxacodeModal from '../../components/WxacodeModal'
 import UpdateDialog from '../../components/UpdateDialog'
+import BrandLoading from '../../components/BrandLoading'
+import BrandModal from '../../components/BrandModal'
 import { shareOf, SHARE_TITLE } from '../../lib/share'
 import { hasPendingUpdate, shouldShowReleaseNotes } from '../../lib/update'
 import catAvatar from '../../assets/cat-avatar.png'
@@ -62,6 +64,8 @@ export default function PetList () {
   const [showCode, setShowCode] = useState(false)
   const [showUpdate, setShowUpdate] = useState(false)
   const [updatePending, setUpdatePending] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   useShareAppMessage(() => shareOf('我在用它食日记给毛孩子查饭，你也来试试', '/pages/pets/index'))
   useShareTimeline(() => ({ title: SHARE_TITLE, query: 'from=timeline' }))
@@ -137,34 +141,37 @@ export default function PetList () {
           return
         }
         if (res.tapIndex === 1) {
-          const modal = await Taro.showModal({
-            title: '删除档案',
-            content: '确定删除「' + pet.name + '」吗？它的安检记录也会一并删除，无法恢复。',
-            confirmText: '删除',
-            confirmColor: '#D64545'
-          })
-          if (!modal.confirm) return
-          try {
-            await deletePet(pet.id)
-            const next = pets.filter((p) => p.id !== pet.id)
-            setPets(next)
-            if (recentPetId === pet.id) {
-              if (next.length > 0) {
-                const history = await getHistory(next[0].id).catch(() => [])
-                setRecentPetId(next[0].id)
-                setRecent(history.slice(0, 3))
-              } else {
-                setRecentPetId(null)
-                setRecent([])
-              }
-            }
-            Taro.showToast({ title: '已删除', icon: 'success' })
-          } catch {
-            Taro.showToast({ title: '删除失败', icon: 'none' })
-          }
+          setDeleteTarget(pet)
+          return
         }
       }
     })
+  }
+
+  const doDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      await deletePet(deleteTarget.id)
+      const next = pets.filter((p) => p.id !== deleteTarget.id)
+      setPets(next)
+      if (recentPetId === deleteTarget.id) {
+        if (next.length > 0) {
+          const history = await getHistory(next[0].id).catch(() => [])
+          setRecentPetId(next[0].id)
+          setRecent(history.slice(0, 3))
+        } else {
+          setRecentPetId(null)
+          setRecent([])
+        }
+      }
+      Taro.showToast({ title: '已删除', icon: 'success' })
+    } catch {
+      Taro.showToast({ title: '删除失败', icon: 'none' })
+    } finally {
+      setDeleting(false)
+      setDeleteTarget(null)
+    }
   }
 
   const needPet = (msg) => {
@@ -298,7 +305,7 @@ export default function PetList () {
 
         <View className='mh-section-title'>我的宝贝</View>
 
-        {loading && <View className='mh-tip'>加载中…</View>}
+        {loading && <BrandLoading text='正在加载你的宝贝们…' />}
         {error && (
           <View className='mh-card mh-empty'>
             <Text>{error}</Text>
@@ -384,6 +391,17 @@ export default function PetList () {
       />
       <WxacodeModal visible={showCode} onClose={() => setShowCode(false)} />
       <UpdateDialog visible={showUpdate} pending={updatePending} onClose={() => setShowUpdate(false)} />
+      <BrandModal
+        visible={!!deleteTarget}
+        icon='🗑️'
+        title='删除档案'
+        content={deleteTarget ? ('确定删除「' + deleteTarget.name + '」吗？它的安检记录也会一并删除，无法恢复。') : ''}
+        confirmText='删除'
+        tone='danger'
+        loading={deleting}
+        onConfirm={doDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </View>
   )
 }

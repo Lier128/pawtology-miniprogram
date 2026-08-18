@@ -5,6 +5,8 @@ import { createPost, getCirclePosts, getMyCircles, joinCircle, leaveCircle } fro
 import { currentUserId } from '../../lib/auth'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/env'
+import BrandLoading from '../../components/BrandLoading'
+import BrandModal from '../../components/BrandModal'
 import './index.scss'
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
@@ -74,6 +76,8 @@ export default function Circle () {
   const [publishing, setPublishing] = useState(false)
   const [inviteCode, setInviteCode] = useState('')
   const [showInvite, setShowInvite] = useState(false)
+  const [showLeave, setShowLeave] = useState(false)
+  const [leaving, setLeaving] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -198,19 +202,16 @@ export default function Circle () {
   }
 
   const onLeave = async () => {
-    const m = await Taro.showModal({
-      title: '退出圈子',
-      content: '退出后将看不到「' + (circle.name || '该圈子') + '」的动态，确定退出吗？',
-      confirmText: '退出',
-      confirmColor: '#D64545'
-    })
-    if (!m.confirm) return
+    setLeaving(true)
     try {
       await leaveCircle(circleId)
       Taro.showToast({ title: '已退出', icon: 'success' })
       setTimeout(() => Taro.navigateBack(), 500)
     } catch (e) {
       Taro.showToast({ title: ((e && e.message) || '退出失败').slice(0, 40), icon: 'none' })
+    } finally {
+      setLeaving(false)
+      setShowLeave(false)
     }
   }
 
@@ -261,7 +262,7 @@ export default function Circle () {
         <Text className='ci-list-count'>{posts.length} 条</Text>
       </View>
 
-      {loading && <View className='ci-tip'>加载中…</View>}
+      {loading && <BrandLoading text='正在加载圈内动态…' />}
       {error && (
         <View className='ci-tip'>
           <Text>{error}</Text>
@@ -292,7 +293,7 @@ export default function Circle () {
       ))}
 
       {!isOwner && !loading && !error && (
-        <View className='ci-leave' onClick={onLeave}>退出圈子</View>
+        <View className='ci-leave' onClick={() => setShowLeave(true)}>退出圈子</View>
       )}
 
       {showInvite && (
@@ -309,6 +310,17 @@ export default function Circle () {
           </View>
         </View>
       )}
+      <BrandModal
+        visible={showLeave}
+        icon='👋'
+        title='退出圈子'
+        content={'退出后将看不到「' + (circle.name || '该圈子') + '」的动态，确定退出吗？'}
+        confirmText='退出'
+        tone='danger'
+        loading={leaving}
+        onConfirm={onLeave}
+        onCancel={() => setShowLeave(false)}
+      />
     </View>
   )
 }

@@ -5,6 +5,8 @@ import { createCircle, createPost, getMyCircles, getPosts, joinCircle } from '..
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/env'
 import { shareOf } from '../../lib/share'
+import BrandLoading from '../../components/BrandLoading'
+import BrandModal from '../../components/BrandModal'
 import './index.scss'
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
@@ -70,6 +72,8 @@ export default function Moments () {
   const [picked, setPicked] = useState(null)
   const [publishing, setPublishing] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [showCreate, setShowCreate] = useState(false)
+  const [showJoin, setShowJoin] = useState(false)
 
   useShareAppMessage(() => shareOf('它食日记：看看毛孩子们的今日动态', '/pages/moments/index'))
 
@@ -184,22 +188,20 @@ export default function Moments () {
   }
 
   const onCreateCircle = async () => {
-    const res = await Taro.showModal({
-      title: '创建萌小圈',
-      editable: true,
-      placeholderText: '给圈子起个名字（20字以内）',
-      confirmText: '创建'
-    })
-    if (!res.confirm) return
-    const name = (res.content || '').trim()
-    if (!name) {
+    setShowCreate(true)
+  }
+
+  const doCreate = async (name) => {
+    const n = (name || '').trim()
+    if (!n) {
       Taro.showToast({ title: '名字不能为空', icon: 'none' })
       return
     }
     setBusy(true)
     try {
-      const c = await createCircle(name)
+      const c = await createCircle(n)
       Taro.showToast({ title: '创建成功', icon: 'success' })
+      setShowCreate(false)
       loadCircles()
       Taro.navigateTo({ url: '/pages/circle/index?id=' + c.id + '&name=' + encodeURIComponent(c.name) })
     } catch (e) {
@@ -210,22 +212,20 @@ export default function Moments () {
   }
 
   const onJoinCircle = async () => {
-    const res = await Taro.showModal({
-      title: '加入萌小圈',
-      editable: true,
-      placeholderText: '输入 6 位邀请码',
-      confirmText: '加入'
-    })
-    if (!res.confirm) return
-    const code = (res.content || '').trim().toUpperCase()
-    if (!code) {
+    setShowJoin(true)
+  }
+
+  const doJoin = async (code) => {
+    const c0 = (code || '').trim().toUpperCase()
+    if (!c0) {
       Taro.showToast({ title: '请输入邀请码', icon: 'none' })
       return
     }
     setBusy(true)
     try {
-      const c = await joinCircle(code)
+      const c = await joinCircle(c0)
       Taro.showToast({ title: c.already ? '已经在圈子里啦' : '加入成功', icon: 'success' })
+      setShowJoin(false)
       loadCircles()
       Taro.navigateTo({ url: '/pages/circle/index?id=' + c.id + '&name=' + encodeURIComponent(c.name) })
     } catch (e) {
@@ -285,7 +285,7 @@ export default function Moments () {
             <Text className='mm-list-count'>{posts.length} 条</Text>
           </View>
 
-          {loading && <View className='mm-tip'>加载中…</View>}
+          {loading && <BrandLoading text='正在加载萌友动态…' />}
           {error && <View className='mm-tip'>{error}</View>}
 
           {!loading && !error && posts.length === 0 && (
@@ -314,7 +314,7 @@ export default function Moments () {
 
       {tab === 'circles' && (
         <View>
-          {loading && <View className='mm-tip'>加载中…</View>}
+          {loading && <BrandLoading text='正在加载我的圈子…' />}
           {error && <View className='mm-tip'>{error}</View>}
 
           {!loading && !error && circles.length === 0 && (
@@ -348,6 +348,33 @@ export default function Moments () {
           )}
         </View>
       )}
+
+      <BrandModal
+        visible={showCreate}
+        icon='🏡'
+        title='创建萌小圈'
+        content='创建后你会得到 6 位邀请码，朋友输入即可加入'
+        editable
+        placeholderText='给圈子起个名字（20字以内）'
+        maxlength={20}
+        confirmText='创建'
+        loading={busy}
+        onConfirm={doCreate}
+        onCancel={() => setShowCreate(false)}
+      />
+      <BrandModal
+        visible={showJoin}
+        icon='🔑'
+        title='加入萌小圈'
+        content='输入圈主分享给你的 6 位邀请码'
+        editable
+        placeholderText='例如：A7K2P9'
+        maxlength={6}
+        confirmText='加入'
+        loading={busy}
+        onConfirm={doJoin}
+        onCancel={() => setShowJoin(false)}
+      />
     </View>
   )
 }
