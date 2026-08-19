@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Button, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { createCircle, getHotTags, getMyCircles, getPosts, joinCircle } from '../../lib/api'
@@ -50,32 +50,40 @@ export default function Moments () {
   const [showJoin, setShowJoin] = useState(false)
   const [hotTags, setHotTags] = useState([])
   const [showEditor, setShowEditor] = useState(false)
+  const loadedAllRef = useRef(false)
+  const loadedCirclesRef = useRef(false)
 
   useShareAppMessage(() => shareOf('它食日记：看看毛孩子们的今日动态', '/pages/moments/index'))
 
   const loadAll = useCallback(async () => {
-    setLoading(true)
-    setError('')
+    if (!loadedAllRef.current) {
+      setLoading(true)
+      setError('')
+    }
     try {
       const list = await getPosts()
       setPosts(Array.isArray(list) ? list : [])
       getHotTags().then(setHotTags).catch(() => {})
     } catch {
-      setError('加载失败，请检查网络后重试')
+      if (!loadedAllRef.current) setError('加载失败，请检查网络后重试')
     } finally {
+      loadedAllRef.current = true
       setLoading(false)
     }
   }, [])
 
   const loadCircles = useCallback(async () => {
-    setLoading(true)
-    setError('')
+    if (!loadedCirclesRef.current) {
+      setLoading(true)
+      setError('')
+    }
     try {
       const list = await getMyCircles()
       setCircles(Array.isArray(list) ? list : [])
     } catch {
-      setError('加载失败，请检查网络后重试')
+      if (!loadedCirclesRef.current) setError('加载失败，请检查网络后重试')
     } finally {
+      loadedCirclesRef.current = true
       setLoading(false)
     }
   }, [])

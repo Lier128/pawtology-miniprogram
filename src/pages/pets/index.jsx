@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Button } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { deletePet, getFoods, getHistory, getPets, getReminders } from '../../lib/api'
@@ -67,6 +67,7 @@ export default function PetList () {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [remindMap, setRemindMap] = useState({})
+  const loadedRef = useRef(false)
 
   useShareAppMessage(() => shareOf('我在用它食日记给毛孩子查饭，你也来试试', '/pages/pets/index'))
   useShareTimeline(() => ({ title: SHARE_TITLE, query: 'from=timeline' }))
@@ -88,8 +89,11 @@ export default function PetList () {
 
   const load = useCallback(async () => {
     await ensureLogin()
-    setLoading(true)
-    setError('')
+    // 已有数据时静默刷新，不再显示加载转圈
+    if (!loadedRef.current) {
+      setLoading(true)
+      setError('')
+    }
     try {
       // 食物库与宠物列表并行请求，避免串行等待
       const [foods, list] = await Promise.all([getFoods().catch(() => []), getPets()])
@@ -132,8 +136,9 @@ export default function PetList () {
         setRecent([])
       }
     } catch {
-      setError('加载失败，请检查网络后重试')
+      if (!loadedRef.current) setError('加载失败，请检查网络后重试')
     } finally {
+      loadedRef.current = true
       setLoading(false)
     }
   }, [])

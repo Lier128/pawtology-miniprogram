@@ -39,7 +39,10 @@ export default function Foods () {
   const [foods, setFoods] = useState([])
   const [tab, setTab] = useState(CATEGORIES[0])
   const [query, setQuery] = useState('')
-  const [loading, setLoading] = useState(true)
+  // 缓存命中（5 分钟内）直接显示数据，不再闪加载转圈
+  const [loading, setLoading] = useState(() => {
+    try { return !Taro.getStorageSync('cache.foods') } catch (e) { return true }
+  })
   const [activeFood, setActiveFood] = useState(null)
   const [activeMed, setActiveMed] = useState(null)
 

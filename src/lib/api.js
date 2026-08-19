@@ -11,8 +11,8 @@ const cloudCall = async (name, data) => {
   return r.data
 }
 
-// 本地缓存秒开：60 秒内优先返回缓存，后台刷新（对所有用户生效）
-const CACHE_TTL = 60000
+// 本地缓存秒开：5 分钟内优先返回缓存，后台刷新（对所有用户生效）
+const CACHE_TTL = 300000
 const cacheGet = async (key, fn) => {
   try {
     const cached = Taro.getStorageSync(key)

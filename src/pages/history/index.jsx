@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, ScrollView, Input, Picker, Button } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { addReminder, deleteReminder, getFoods, getHistory, getPets, getReminders } from '../../lib/api'
@@ -103,30 +103,42 @@ export default function History () {
   const [showAdd, setShowAdd] = useState(false)
   const [savingRem, setSavingRem] = useState(false)
   const [remForm, setRemForm] = useState({ type: '疫苗', name: '', periodDays: '30', lastDate: todayStr() })
+  const loadedRef = useRef(false)
 
   const pet = pets.find((p) => p.id === petId) || null
 
   const load = useCallback(() => {
-    setLoading(true)
+    // 切换宠物时重新走加载态；已有数据时静默刷新
+    if (!loadedRef.current) setLoading(true)
     getPets().then((list) => {
       setPets(list)
       if (!list.some((p) => p.id === petId)) setPetId(list[0] ? list[0].id : null)
     }).catch(() => {})
     if (petId) {
-      getHistory(petId).then(setRecords).catch(() => setRecords([]))
-      getReminders(petId).then(setReminders).catch(() => setReminders([]))
+      Promise.all([
+        getHistory(petId).catch(() => []),
+        getReminders(petId).catch(() => [])
+      ]).then(([h, r]) => {
+        setRecords(h)
+        setReminders(r)
+      }).finally(() => {
+        loadedRef.current = true
+        setLoading(false)
+      })
     } else {
       setRecords([])
       setReminders([])
+      loadedRef.current = true
+      setLoading(false)
     }
     getFoods().then((fs) => {
       const m = {}
       fs.forEach((f) => { m[f.name] = f.emoji })
       setFoodMap(m)
     }).catch(() => {})
-    setTimeout(() => setLoading(false), 350)
   }, [petId])
 
+  useEffect(() => { loadedRef.current = false }, [petId])
   useEffect(() => { load() }, [load])
   useDidShow(() => { load() })
 

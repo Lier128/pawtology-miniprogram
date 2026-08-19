@@ -62,21 +62,30 @@ export default function Milestones () {
   const [form, setForm] = useState({ title: '', content: '', eventDate: todayStr(), imageUrl: '' })
   const [tempPath, setTempPath] = useState('')
   const savingRef = useRef(false)
+  const loadedRef = useRef(false)
 
   const load = useCallback(async () => {
-    setLoading(true)
+    if (!loadedRef.current) setLoading(true)
     getPets().then((listPets) => {
       setPets(listPets)
       if (!listPets.some((p) => p.id === petId)) setPetId(listPets[0] ? listPets[0].id : null)
     }).catch(() => {})
     if (petId) {
-      getMilestones(petId).then((rows) => setList(Array.isArray(rows) ? rows : [])).catch(() => setList([]))
+      getMilestones(petId)
+        .then((rows) => setList(Array.isArray(rows) ? rows : []))
+        .catch(() => setList([]))
+        .finally(() => {
+          loadedRef.current = true
+          setLoading(false)
+        })
     } else {
       setList([])
+      loadedRef.current = true
+      setLoading(false)
     }
-    setTimeout(() => setLoading(false), 300)
   }, [petId])
 
+  useEffect(() => { loadedRef.current = false }, [petId])
   useEffect(() => { load() }, [load])
   useDidShow(() => { load() })
 
