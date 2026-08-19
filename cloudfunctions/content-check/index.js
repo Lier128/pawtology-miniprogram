@@ -8,7 +8,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 const DASHSCOPE_BASE_URL = process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1'
 const DASHSCOPE_API_KEY = process.env.DASHSCOPE_API_KEY || ''
-const NSFW_MODEL = process.env.VISION_MODEL || 'qwen3-vl-flash'
+const NSFW_MODEL = process.env.VISION_MODEL || 'qwen-vl-max'
 // 场景枚举：1 资料 / 2 评论 / 3 论坛 / 4 社交日志
 const SCENE_FORUM = 3
 const CONTENT_MAX = 500
@@ -162,12 +162,12 @@ async function checkImagePolicy (mediaUrl) {
       body: JSON.stringify({
         model: NSFW_MODEL,
         messages: [
-          { role: 'system', content: '你是内容安全审核助手。判断图片是否包含违规内容：色情低俗、违法信息（毒品/枪支/赌博等）、算命迷信、抽奖诈骗。只输出一个 JSON：{"block": true, "category": "分类名"} 或 {"block": false}，不要输出其它任何内容。' },
+          { role: 'system', content: '你是严格的图片内容安全审核员。只要图片包含任何性暗示、挑逗、擦边、低俗、裸露程度较高或卖弄身材的内容，或色情、违法（毒品/枪支/赌博等）、算命迷信、抽奖诈骗内容，都必须判定违规。拿不准的一律按违规处理，宁可误拦不要放过。只输出一个 JSON：{"block": true, "category": "分类名"} 或 {"block": false}，不要输出其它任何内容。' },
           {
             role: 'user',
             content: [
               { type: 'image_url', image_url: { url: mediaUrl } },
-              { type: 'text', text: '这张图片有违规内容吗？属于哪一类？' }
+              { type: 'text', text: '这张图片有违规或擦边内容吗？属于哪一类？请严格判定。' }
             ]
           }
         ],
