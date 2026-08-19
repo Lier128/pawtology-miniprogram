@@ -6,7 +6,8 @@ const cloudCall = async (name, data) => {
   const res = await Taro.cloud.callFunction({ name, data })
   const r = res && res.result
   if (!r || r.ok === false) {
-    throw new Error((r && r.error) || '云函数调用失败')
+    const detail = (r && r.detail) ? ('（' + r.detail + '）') : ''
+    throw new Error(((r && r.error) || '云函数调用失败') + detail)
   }
   return r.data
 }
