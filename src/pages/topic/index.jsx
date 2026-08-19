@@ -27,7 +27,10 @@ export default function Topic () {
   const router = Taro.getCurrentInstance().router
   const tag = (router && router.params && router.params.tag) || ''
   const [posts, setPosts] = useState([])
-  const [loading, setLoading] = useState(true)
+  // 缓存命中（5 分钟内）直接显示，不闪加载转圈
+  const [loading, setLoading] = useState(() => {
+    try { return !Taro.getStorageSync('cache.topic.' + tag) } catch (e) { return true }
+  })
   const [error, setError] = useState('')
 
   useShareAppMessage(() => ({
@@ -36,7 +39,6 @@ export default function Topic () {
   }))
 
   const load = useCallback(async () => {
-    setLoading(true)
     setError('')
     try {
       const list = await getPostsByTag(tag)

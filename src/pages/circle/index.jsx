@@ -33,7 +33,10 @@ export default function Circle () {
 
   const [circle, setCircle] = useState({ id: circleId, name: routeName || '萌小圈', member_count: 0 })
   const [posts, setPosts] = useState([])
-  const [loading, setLoading] = useState(true)
+  // 缓存命中（5 分钟内）直接显示，不闪加载转圈
+  const [loading, setLoading] = useState(() => {
+    try { return !Taro.getStorageSync('cache.circle.' + circleId) } catch (e) { return true }
+  })
   const [error, setError] = useState('')
   const [inviteCode, setInviteCode] = useState('')
   const [showInvite, setShowInvite] = useState(false)
@@ -42,7 +45,6 @@ export default function Circle () {
   const [showEditor, setShowEditor] = useState(false)
 
   const load = useCallback(async () => {
-    setLoading(true)
     setError('')
     try {
       const list = await getMyCircles()

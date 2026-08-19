@@ -85,7 +85,6 @@ export default function Milestones () {
     }
   }, [petId])
 
-  useEffect(() => { loadedRef.current = false }, [petId])
   useEffect(() => { load() }, [load])
   useDidShow(() => { load() })
 

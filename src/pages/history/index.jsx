@@ -138,7 +138,6 @@ export default function History () {
     }).catch(() => {})
   }, [petId])
 
-  useEffect(() => { loadedRef.current = false }, [petId])
   useEffect(() => { load() }, [load])
   useDidShow(() => { load() })
 
