@@ -33,11 +33,11 @@ async function supabase (path, options = {}) {
   return res.json()
 }
 
-// 文本内容安全检测（2.0）
-async function checkText (openid, content) {
+// 文本内容安全检测（2.0，scene：1 资料 / 2 评论 / 3 论坛 / 4 社交日志）
+async function checkText (openid, content, scene = SCENE_FORUM) {
   const res = await cloud.openapi.security.msgSecCheck({
     openid,
-    scene: SCENE_FORUM,
+    scene,
     version: 2,
     content
   })
@@ -86,6 +86,15 @@ async function isCircleMember (circleId, userId) {
   return Array.isArray(rows) && rows.length > 0
 }
 
+// 为帖子附上当前用户是否已点赞
+async function attachLiked (posts, userId) {
+  const list = Array.isArray(posts) ? posts : []
+  if (list.length === 0) return list
+  const rows = await supabase('/rest/v1/post_likes?select=post_id&user_id=eq.' + userId)
+  const liked = new Set((Array.isArray(rows) ? rows : []).map((r) => r.post_id))
+  return list.map((p) => ({ ...p, isLiked: liked.has(p.id) }))
+}
+
 // 解析正文中的 #话题#（1-20 字符，最多 5 个，去重）
 function extractTags (content) {
   const re = /#([\u4e00-\u9fa5A-Za-z0-9_]{1,20})#/g
@@ -131,7 +140,11 @@ exports.main = async (event = {}) => {
         if (imageUrl) {
           const imgRes = await checkImage(OPENID, imageUrl)
           if (imgRes.errCode !== 0) {
-            return { ok: false, code: imgRes.errCode, error: '图片包含敏感信息，请更换后再试', detail: imgRes.errMsg }
+            // 87014=违规；其余为接口异常，透出错误码便于排查
+            const msg = imgRes.errCode === 87014
+              ? '图片包含敏感信息，请更换后再试'
+              : '图片检测失败(' + imgRes.errCode + ')，请稍后再试'
+            return { ok: false, code: imgRes.errCode, error: msg, detail: imgRes.errMsg }
           }
         }
         const user = await getUser(OPENID)
@@ -157,13 +170,19 @@ exports.main = async (event = {}) => {
       }
       case 'getPosts':
         // 仅公域动态；圈内动态走 getCirclePosts（成员校验）
-        data = await supabase('/rest/v1/posts?select=*&circle_id=is.null&order=created_at.desc&limit=50')
+        data = await attachLiked(
+          await supabase('/rest/v1/posts?select=*&circle_id=is.null&order=created_at.desc&limit=50'),
+          (await getUser(OPENID)).id
+        )
         break
       case 'getPostsByTag': {
         const tag = String(event.tag || '').trim()
         if (!tag) return { ok: false, error: '缺少话题' }
         const filter = encodeURIComponent('{"' + tag + '"}')
-        data = await supabase('/rest/v1/posts?select=*&circle_id=is.null&tags=cs.' + filter + '&order=created_at.desc&limit=50')
+        data = await attachLiked(
+          await supabase('/rest/v1/posts?select=*&circle_id=is.null&tags=cs.' + filter + '&order=created_at.desc&limit=50'),
+          (await getUser(OPENID)).id
+        )
         break
       }
       case 'getHotTags': {
@@ -268,7 +287,69 @@ exports.main = async (event = {}) => {
         if (!(await isCircleMember(circleId, user.id))) {
           return { ok: false, error: '你还不是该圈子成员' }
         }
-        data = await supabase('/rest/v1/posts?select=*&circle_id=eq.' + circleId + '&order=created_at.desc&limit=50')
+        data = await attachLiked(
+          await supabase('/rest/v1/posts?select=*&circle_id=eq.' + circleId + '&order=created_at.desc&limit=50'),
+          user.id
+        )
+        break
+      }
+      case 'toggleLike': {
+        const postId = String(event.postId || '').trim()
+        if (!postId) return { ok: false, error: '缺少动态 id' }
+        const user = await getUser(OPENID)
+        const rows = await supabase('/rest/v1/post_likes?select=id&post_id=eq.' + postId + '&user_id=eq.' + user.id)
+        const liked = Array.isArray(rows) && rows.length > 0
+        if (liked) {
+          await supabase('/rest/v1/post_likes?id=eq.' + rows[0].id, { method: 'DELETE' })
+        } else {
+          await supabase('/rest/v1/post_likes', {
+            method: 'POST',
+            headers: { Prefer: 'return=representation' },
+            body: { post_id: postId, user_id: user.id }
+          })
+        }
+        const postRows = await supabase('/rest/v1/posts?select=like_count&id=eq.' + postId)
+        const cur = (Array.isArray(postRows) && postRows[0] && postRows[0].like_count) || 0
+        const next = liked ? Math.max(cur - 1, 0) : cur + 1
+        await supabase('/rest/v1/posts?id=eq.' + postId, { method: 'PATCH', body: { like_count: next } })
+        data = { liked: !liked, like_count: next }
+        break
+      }
+      case 'getComments': {
+        const postId = String(event.postId || '').trim()
+        if (!postId) return { ok: false, error: '缺少动态 id' }
+        data = await supabase('/rest/v1/post_comments?select=*&post_id=eq.' + postId + '&order=created_at.asc&limit=100')
+        break
+      }
+      case 'getPost': {
+        const postId = String(event.postId || '').trim()
+        if (!postId) return { ok: false, error: '缺少动态 id' }
+        const rows = await supabase('/rest/v1/posts?select=*&id=eq.' + postId)
+        const p = Array.isArray(rows) && rows[0]
+        if (!p) return { ok: false, error: '动态不存在' }
+        data = (await attachLiked([p], (await getUser(OPENID)).id))[0]
+        break
+      }
+      case 'addComment': {
+        const postId = String(event.postId || '').trim()
+        const content = String(event.content || '').trim().slice(0, 200)
+        if (!postId || !content) return { ok: false, error: '评论内容不能为空' }
+        const textRes = await checkText(OPENID, content, 2)
+        if (textRes.errCode !== 0) {
+          const msg = textRes.errCode === 87014 ? '评论包含敏感信息，请修改后重试' : '评论检测失败(' + textRes.errCode + ')，请稍后再试'
+          return { ok: false, code: textRes.errCode, error: msg, detail: textRes.errMsg }
+        }
+        const user = await getUser(OPENID)
+        const comment = await supabase('/rest/v1/post_comments', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: { post_id: postId, user_id: user.id, nickname: user.nickname, content }
+        })
+        const c = Array.isArray(comment) ? comment[0] : comment
+        const postRows = await supabase('/rest/v1/posts?select=comment_count&id=eq.' + postId)
+        const cur = (Array.isArray(postRows) && postRows[0] && postRows[0].comment_count) || 0
+        await supabase('/rest/v1/posts?id=eq.' + postId, { method: 'PATCH', body: { comment_count: cur + 1 } })
+        data = c
         break
       }
       case 'leaveCircle': {

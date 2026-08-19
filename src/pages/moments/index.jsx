@@ -1,43 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text, Image, Button, ScrollView } from '@tarojs/components'
+import { View, Text, Button, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { createCircle, getHotTags, getMyCircles, getPosts, joinCircle } from '../../lib/api'
 import { shareOf } from '../../lib/share'
 import SkeletonList from '../../components/SkeletonList'
 import BrandModal from '../../components/BrandModal'
 import PostEditor from '../../components/PostEditor'
+import PostCard from '../../components/PostCard'
 import './index.scss'
-
-const pad = (n) => (n < 10 ? '0' + n : '' + n)
-
-const timeText = (iso) => {
-  const d = new Date(iso)
-  const now = new Date()
-  const diff = Math.floor((now - d) / 1000)
-  if (diff < 60) return '刚刚'
-  if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前'
-  if (diff < 86400 && d.toDateString() === now.toDateString()) return Math.floor(diff / 3600) + ' 小时前'
-  const hm = pad(d.getHours()) + ':' + pad(d.getMinutes())
-  if (d.toDateString() === now.toDateString()) return '今天 ' + hm
-  if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm
-  return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日'
-}
-
-const EMOJIS = ['🐶', '🐱', '🐰', '🦜', '🐹', '🐢']
-
-// 渲染正文中的 #话题#：高亮并支持点击跳转
-const renderContent = (content, goTag) => {
-  const parts = String(content || '').split(/(#[^#\s]{1,20}#)/g)
-  return parts.map((part, i) => {
-    if (/^#[^#\s]{1,20}#$/.test(part)) {
-      const tag = part.slice(1, -1)
-      return (
-        <Text key={i} className='mm-hash' onClick={(e) => { e.stopPropagation(); goTag(tag) }}>{part}</Text>
-      )
-    }
-    return <Text key={i}>{part}</Text>
-  })
-}
 
 export default function Moments () {
   const [tab, setTab] = useState('all')
@@ -191,17 +161,7 @@ export default function Moments () {
           )}
 
           {posts.map((p) => (
-            <View key={p.id} className='mm-card'>
-              <View className='mm-card-head'>
-                <View className='mm-card-avatar'>{(EMOJIS[(p.nickname || '毛孩子家长').length % EMOJIS.length])}</View>
-                <View className='mm-card-meta'>
-                  <Text className='mm-card-name'>{p.nickname || '毛孩子家长'}</Text>
-                  <Text className='mm-card-time'>{timeText(p.created_at)}</Text>
-                </View>
-              </View>
-              {p.content && <Text className='mm-card-content'>{renderContent(p.content, goTag)}</Text>}
-              {p.image_url && <Image className='mm-card-img' src={p.image_url} mode='aspectFill' />}
-            </View>
+            <PostCard key={p.id} post={p} goTag={goTag} />
           ))}
         </View>
       )}

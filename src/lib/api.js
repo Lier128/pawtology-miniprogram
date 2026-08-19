@@ -91,6 +91,10 @@ const cloudApi = {
   leaveCircle: (circleId) => cloudCall('content-check', { op: 'leaveCircle', circleId }),
   getPostsByTag: (tag) => cloudCall('content-check', { op: 'getPostsByTag', tag }),
   getHotTags: () => cloudCall('content-check', { op: 'getHotTags' }),
+  toggleLike: (postId) => cloudCall('content-check', { op: 'toggleLike', postId }),
+  getComments: (postId) => cloudCall('content-check', { op: 'getComments', postId }),
+  addComment: (postId, content) => cloudCall('content-check', { op: 'addComment', postId, content }),
+  getPost: (postId) => cloudCall('content-check', { op: 'getPost', postId }),
   getReminders: (petId) => cloudCall('data', { op: 'getReminders', petId }),
   addReminder: (petId, input) => cloudCall('data', { op: 'addReminder', petId, ...input }),
   deleteReminder: (id) => cloudCall('data', { op: 'deleteReminder', id }),
@@ -131,6 +135,10 @@ export function getCirclePosts (circleId) { return cacheGet('cache.circle.' + ci
 export async function leaveCircle (circleId) { const r = await cloudApi.leaveCircle(circleId); cacheClear('cache.circles'); return r }
 export function getPostsByTag (tag) { return cacheGet('cache.topic.' + tag, () => cloudApi.getPostsByTag(tag)) }
 export function getHotTags () { return cloudApi.getHotTags() }
+export async function toggleLike (postId) { const r = await cloudApi.toggleLike(postId); cacheClear('cache.posts'); return r }
+export function getComments (postId) { return cloudApi.getComments(postId) }
+export async function addComment (postId, content) { const r = await cloudApi.addComment(postId, content); cacheClear('cache.posts'); return r }
+export function getPost (postId) { return cloudApi.getPost(postId) }
 export function getReminders (petId) { return useCloud() ? cloudApi.getReminders(petId) : Promise.resolve([]) }
 export async function addReminder (petId, input) { const r = await cloudApi.addReminder(petId, input); cacheClear('cache.dashboard'); return r }
 export async function deleteReminder (id) { const r = await cloudApi.deleteReminder(id); cacheClear('cache.dashboard'); return r }

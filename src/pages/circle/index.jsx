@@ -1,29 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { View, Text, Image, Button } from '@tarojs/components'
+import { View, Text, Button } from '@tarojs/components'
 import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { getCirclePosts, getMyCircles, joinCircle, leaveCircle } from '../../lib/api'
 import { currentUserId } from '../../lib/auth'
 import SkeletonList from '../../components/SkeletonList'
 import BrandModal from '../../components/BrandModal'
 import PostEditor from '../../components/PostEditor'
+import PostCard from '../../components/PostCard'
 import './index.scss'
-
-const pad = (n) => (n < 10 ? '0' + n : '' + n)
-
-const timeText = (iso) => {
-  const d = new Date(iso)
-  const now = new Date()
-  const diff = Math.floor((now - d) / 1000)
-  if (diff < 60) return '刚刚'
-  if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前'
-  if (diff < 86400 && d.toDateString() === now.toDateString()) return Math.floor(diff / 3600) + ' 小时前'
-  const hm = pad(d.getHours()) + ':' + pad(d.getMinutes())
-  if (d.toDateString() === now.toDateString()) return '今天 ' + hm
-  if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm
-  return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日'
-}
-
-const EMOJIS = ['🐶', '🐱', '🐰', '🦜', '🐹', '🐢']
 
 export default function Circle () {
   const router = Taro.getCurrentInstance().router
@@ -141,17 +125,7 @@ export default function Circle () {
       )}
 
       {posts.map((p) => (
-        <View key={p.id} className='ci-card'>
-          <View className='ci-card-head'>
-            <View className='ci-card-avatar'>{(EMOJIS[(p.nickname || '毛孩子家长').length % EMOJIS.length])}</View>
-            <View className='ci-card-meta'>
-              <Text className='ci-card-name'>{p.nickname || '毛孩子家长'}</Text>
-              <Text className='ci-card-time'>{timeText(p.created_at)}</Text>
-            </View>
-          </View>
-          {p.content && <Text className='ci-card-content'>{p.content}</Text>}
-          {p.image_url && <Image className='ci-card-img' src={p.image_url} mode='aspectFill' />}
-        </View>
+        <PostCard key={p.id} post={p} />
       ))}
 
       {!isOwner && !loading && !error && (
