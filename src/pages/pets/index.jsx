@@ -91,11 +91,11 @@ export default function PetList () {
     setLoading(true)
     setError('')
     try {
-      const foods = await getFoods().catch(() => [])
+      // 食物库与宠物列表并行请求，避免串行等待
+      const [foods, list] = await Promise.all([getFoods().catch(() => []), getPets()])
       const fm = {}
       foods.forEach((f) => { fm[f.name] = f.emoji })
       setFoodMap(fm)
-      const list = await getPets()
       setPets(list)
       if (list.length === 0) {
         setRecentPetId(null)
@@ -118,7 +118,7 @@ export default function PetList () {
       }))
       setRemindMap(rem)
       const withHistory = await Promise.all(
-        list.map(async (p) => ({ petId: p.id, history: await getHistory(p.id).catch(() => []) }))
+        list.map(async (p) => ({ petId: p.id, history: await getHistory(p.id, 10).catch(() => []) }))
       )
       const hasRecords = withHistory.filter((r) => r.history.length > 0)
       if (hasRecords.length > 0) {
@@ -255,12 +255,13 @@ export default function PetList () {
 
   const user = getUser()
   const greeting = user && user.nickname ? user.nickname : '毛孩子家长'
+  const heroSrc = (user && user.avatar) || heroAvatar
 
   return (
     <View className='mh-page'>
       <View className='mh-hero'>
         <View className='mh-hero-share' onClick={() => setShowShare(true)}>分享</View>
-        <Image className='mh-hero-avatar' src={heroAvatar} mode='aspectFit' />
+        <Image className='mh-hero-avatar' src={heroSrc} mode='aspectFill' />
         <View className='mh-hero-greet'>Hi，{greeting}</View>
         <View className='mh-hero-sub'>愿每一天都和毛孩子更亲近</View>
       </View>

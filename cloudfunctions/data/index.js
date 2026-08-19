@@ -51,7 +51,7 @@ exports.main = async (event = {}) => {
         data = await supabase('/rest/v1/foods?select=*&order=name.asc')
         break
       case 'getHistory':
-        data = await supabase('/rest/v1/history?select=*&pet_id=eq.' + event.petId + '&order=checked_at.desc')
+        data = await supabase('/rest/v1/history?select=*&pet_id=eq.' + event.petId + '&order=checked_at.desc' + (event.limit ? '&limit=' + event.limit : ''))
         break
       case 'createPet':
         data = await firstRow(await supabase('/rest/v1/pets', {

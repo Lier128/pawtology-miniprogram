@@ -45,7 +45,7 @@ const normalizeHistory = (h) => ({
 const rest = {
   getPets: async () => ((await request('/rest/v1/pets?select=*&order=created_at.desc')) || []).map(normalizePet),
   getFoods: async () => (await request('/rest/v1/foods?select=*&order=name.asc')) || [],
-  getHistory: async (petId) => ((await request('/rest/v1/history?select=*&pet_id=eq.' + petId + '&order=checked_at.desc')) || []).map(normalizeHistory),
+  getHistory: async (petId, limit) => ((await request('/rest/v1/history?select=*&pet_id=eq.' + petId + '&order=checked_at.desc' + (limit ? '&limit=' + limit : ''))) || []).map(normalizeHistory),
   createPet: async (input) => {
     const d = await request({ url: '/rest/v1/pets', method: 'POST', data: { ...input, user_id: currentUserId() }, header: { Prefer: 'return=representation' } })
     return Array.isArray(d) ? d[0] : d
@@ -75,7 +75,7 @@ const rest = {
 const cloudApi = {
   getPets: async () => ((await cloudCall('data', { op: 'getPets' })) || []).map(normalizePet),
   getFoods: () => cloudCall('data', { op: 'getFoods' }),
-  getHistory: async (petId) => ((await cloudCall('data', { op: 'getHistory', petId })) || []).map(normalizeHistory),
+  getHistory: async (petId, limit) => ((await cloudCall('data', { op: 'getHistory', petId, limit })) || []).map(normalizeHistory),
   createPet: (input) => cloudCall('data', { op: 'createPet', input }),
   updatePet: (id, input) => cloudCall('data', { op: 'updatePet', id, input }),
   deletePet: (id) => cloudCall('data', { op: 'deletePet', id }),
@@ -103,7 +103,7 @@ const useCloud = () => !!Taro.cloud
 
 export function getPets () { return cacheGet('cache.pets', () => (useCloud() ? cloudApi.getPets() : rest.getPets())) }
 export function getFoods () { return cacheGet('cache.foods', () => (useCloud() ? cloudApi.getFoods() : rest.getFoods())) }
-export function getHistory (petId) { return cacheGet('cache.history.' + petId, () => (useCloud() ? cloudApi.getHistory(petId) : rest.getHistory(petId))) }
+export function getHistory (petId, limit) { return cacheGet('cache.history.' + petId + (limit ? '.' + limit : ''), () => (useCloud() ? cloudApi.getHistory(petId, limit) : rest.getHistory(petId, limit))) }
 export async function createPet (input) { const r = await (useCloud() ? cloudApi.createPet(input) : rest.createPet(input)); cacheClear('cache.pets'); return r }
 export async function updatePet (id, input) { const r = await (useCloud() ? cloudApi.updatePet(id, input) : rest.updatePet(id, input)); cacheClear('cache.pets'); return r }
 export async function deletePet (id) { const r = await (useCloud() ? cloudApi.deletePet(id) : rest.deletePet(id)); cacheClear('cache.pets'); return r }

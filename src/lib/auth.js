@@ -2,6 +2,7 @@ import Taro from '@tarojs/taro'
 import { FIXED_USER_ID } from './constants'
 
 const KEY_USER = 'pawtology.user'
+let loginAttempted = false
 
 export function getUser () {
   try {
@@ -34,6 +35,9 @@ export function currentUserId () {
 export async function ensureLogin () {
   const existing = getUser()
   if (existing && existing.user_id && existing.user_id !== FIXED_USER_ID) return existing
+  // 游客模式：一次会话内只尝试一次登录，避免每次进页面都触发云函数
+  if (loginAttempted) return getUser() || null
+  loginAttempted = true
   try {
     if (!Taro.cloud) return null
     const res = await Taro.cloud.callFunction({ name: 'login' })

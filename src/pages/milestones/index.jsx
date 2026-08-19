@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Input, Textarea, ScrollView, Picker } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { addMilestone, deleteMilestone, getMilestones, getPets, updateMilestone } from '../../lib/api'
@@ -61,6 +61,7 @@ export default function Milestones () {
   const [deleting, setDeleting] = useState(false)
   const [form, setForm] = useState({ title: '', content: '', eventDate: todayStr(), imageUrl: '' })
   const [tempPath, setTempPath] = useState('')
+  const savingRef = useRef(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -143,6 +144,7 @@ export default function Milestones () {
   }
 
   const onSave = async () => {
+    if (savingRef.current) return
     const title = form.title.trim()
     if (!title) {
       Taro.showToast({ title: '请填写大事标题', icon: 'none' })
@@ -152,6 +154,7 @@ export default function Milestones () {
       Taro.showToast({ title: '请选择日期', icon: 'none' })
       return
     }
+    savingRef.current = true
     setSaving(true)
     try {
       let imageUrl = form.imageUrl
@@ -181,6 +184,7 @@ export default function Milestones () {
     } catch (e) {
       Taro.showToast({ title: ((e && e.message) || '保存失败').slice(0, 40), icon: 'none' })
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
