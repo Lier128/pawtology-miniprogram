@@ -17,6 +17,16 @@
   flex-direction: column;
 }
 
+.pe-compress-canvas {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 750px;
+  height: 1334px;
+  z-index: -1;
+  pointer-events: none;
+}
+
 .pe-head {
   display: flex;
   align-items: baseline;

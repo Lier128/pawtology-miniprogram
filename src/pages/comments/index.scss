@@ -65,10 +65,25 @@
 
 .cm-post-img {
   width: 100%;
-  height: 360rpx;
   margin-top: 10px;
   border-radius: 14px;
   background: #F4FAFA;
+  display: block;
+}
+
+.cm-post-img-cap {
+  width: 100%;
+  height: 900rpx;
+  margin-top: 10px;
+  border-radius: 14px;
+  background: #F4FAFA;
+  overflow: hidden;
+}
+
+.cm-post-img-fit {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .cm-like {

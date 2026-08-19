@@ -32,6 +32,7 @@ export default function Comments () {
   const [sending, setSending] = useState(false)
   const [liked, setLiked] = useState(false)
   const [likeCount, setLikeCount] = useState(0)
+  const [imgRatio, setImgRatio] = useState(0)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -85,6 +86,11 @@ export default function Comments () {
     }
   }
 
+  const onImgLoad = (e) => {
+    const d = e.detail
+    if (d && d.width && d.height) setImgRatio(d.width / d.height)
+  }
+
   return (
     <View className='cm-page'>
       <ScrollView scrollY className='cm-scroll'>
@@ -100,7 +106,15 @@ export default function Comments () {
               </View>
             </View>
             {post.content && <Text className='cm-post-content'>{post.content}</Text>}
-            {post.image_url && <Image className='cm-post-img' src={post.image_url} mode='aspectFill' />}
+            {post.image_url && (
+              imgRatio > 0 && imgRatio < 0.7 ? (
+                <View className='cm-post-img-cap'>
+                  <Image className='cm-post-img-fit' src={post.image_url} mode='aspectFit' onLoad={onImgLoad} />
+                </View>
+              ) : (
+                <Image className='cm-post-img' src={post.image_url} mode='widthFix' onLoad={onImgLoad} />
+              )
+            )}
             <View className={'cm-like' + (liked ? ' liked' : '')} onClick={onLike}>
               <Text>{liked ? '❤️ 已点赞' : '🤍 点赞'}</Text>
               {likeCount > 0 && <Text className='cm-like-num'>{likeCount}</Text>}

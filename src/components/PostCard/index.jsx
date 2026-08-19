@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { View, Text, Image, Input } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { addComment, getComments, toggleLike } from '../../lib/api'
+import { addComment, deletePost, getComments, toggleLike } from '../../lib/api'
+import { currentUserId } from '../../lib/auth'
 import './index.scss'
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
@@ -34,7 +35,7 @@ const renderContent = (content, goTag) => {
   })
 }
 
-export default function PostCard ({ post, goTag = () => {} }) {
+export default function PostCard ({ post, goTag = () => {}, onDeleted = () => {} }) {
   const [liked, setLiked] = useState(!!post.isLiked)
   const [likeCount, setLikeCount] = useState(post.like_count || 0)
   const [commentCount, setCommentCount] = useState(post.comment_count || 0)
@@ -42,6 +43,9 @@ export default function PostCard ({ post, goTag = () => {} }) {
   const [comments, setComments] = useState([])
   const [commentText, setCommentText] = useState('')
   const [sending, setSending] = useState(false)
+  const [imgRatio, setImgRatio] = useState(0)
+
+  const isMine = !!(post.user_id && currentUserId() && post.user_id === currentUserId())
 
   useEffect(() => {
     setLiked(!!post.isLiked)
@@ -95,6 +99,30 @@ export default function PostCard ({ post, goTag = () => {} }) {
     Taro.navigateTo({ url: '/pages/comments/index?id=' + post.id })
   }
 
+  const onImgLoad = (e) => {
+    const d = e.detail
+    if (d && d.width && d.height) setImgRatio(d.width / d.height)
+  }
+
+  const onDelete = () => {
+    Taro.showModal({
+      title: '删除这条动态？',
+      content: '删除后不可恢复，包括它的点赞和评论',
+      confirmText: '删除',
+      confirmColor: '#D64545',
+      success: async (r) => {
+        if (!r.confirm) return
+        try {
+          await deletePost(post.id)
+          Taro.showToast({ title: '已删除', icon: 'success' })
+          onDeleted()
+        } catch (e) {
+          Taro.showToast({ title: ((e && e.message) || '删除失败').slice(0, 40), icon: 'none' })
+        }
+      }
+    })
+  }
+
   return (
     <View className='pc-card'>
       <View className='pc-head'>
@@ -103,9 +131,18 @@ export default function PostCard ({ post, goTag = () => {} }) {
           <Text className='pc-name'>{post.nickname || '毛孩子家长'}</Text>
           <Text className='pc-time'>{timeText(post.created_at)}</Text>
         </View>
+        {isMine && <View className='pc-del' onClick={onDelete}>删除</View>}
       </View>
       {post.content && <Text className='pc-content'>{renderContent(post.content, goTag)}</Text>}
-      {post.image_url && <Image className='pc-img' src={post.image_url} mode='aspectFill' />}
+      {post.image_url && (
+        imgRatio > 0 && imgRatio < 0.7 ? (
+          <View className='pc-img-cap'>
+            <Image className='pc-img-fit' src={post.image_url} mode='aspectFit' onLoad={onImgLoad} />
+          </View>
+        ) : (
+          <Image className='pc-img' src={post.image_url} mode='widthFix' onLoad={onImgLoad} />
+        )
+      )}
 
       <View className='pc-actions'>
         <View className={'pc-action' + (liked ? ' liked' : '')} onClick={onLike}>

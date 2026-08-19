@@ -161,7 +161,7 @@ export default function Moments () {
           )}
 
           {posts.map((p) => (
-            <PostCard key={p.id} post={p} goTag={goTag} />
+            <PostCard key={p.id} post={p} goTag={goTag} onDeleted={loadAll} />
           ))}
         </View>
       )}

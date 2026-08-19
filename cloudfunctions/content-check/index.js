@@ -69,34 +69,25 @@ async function downloadImage (mediaUrl) {
   return { buf, contentType: /^image\//.test(headerType) ? headerType : guessImageContentType(mediaUrl, buf) }
 }
 
-// 图片内容安全检测：优先同步 imgSecCheck（v1 二进制，≤1MB，即时返回结果）；
-// 图片过大或同步接口异常时回退到官方现行异步接口 mediaCheckAsync（提交即视为通过，结果由微信异步推送）
-async function checkImage (openid, mediaUrl) {
+// 图片内容安全检测：微信 imgSecCheck 同步接口要求 ≤1MB 且 ≤750x1334；
+// 无法同步检测（超限/接口异常）时直接拒绝发布，绝不以异步提交代替放行
+async function checkImage (mediaUrl) {
   try {
     const { buf, contentType } = await downloadImage(mediaUrl)
-    if (buf.length > 0 && buf.length <= MAX_SYNC_IMG_BYTES) {
-      const res = await cloud.openapi.security.imgSecCheck({
-        media: { contentType, value: buf }
-      })
-      return { errCode: res.errCode || res.errcode || 0, errMsg: res.errMsg || res.errmsg || '' }
+    if (buf.length === 0 || buf.length > MAX_SYNC_IMG_BYTES) {
+      console.log('[content-check] imgSecCheck skipped size=' + buf.length)
+      return { errCode: -2, errMsg: '图片大小超过 1MB 限制，无法完成安全检测' }
     }
-  } catch (e) {
-    // 87014 = 内容违规，同步接口明确判定，直接拒绝不回退
-    const ec = (e && (e.errCode || e.errcode)) || 0
-    if (ec === 87014) return { errCode: 87014, errMsg: 'risky content' }
-    // 其余异常（格式/尺寸/下载失败/接口波动）走异步兜底
-  }
-  try {
-    const res = await cloud.openapi.security.mediaCheckAsync({
-      media_url: mediaUrl,
-      media_type: 2,
-      version: 2,
-      openid,
-      scene: SCENE_FORUM
+    const res = await cloud.openapi.security.imgSecCheck({
+      media: { contentType, value: buf }
     })
-    return { errCode: res.errCode || res.errcode || 0, errMsg: res.errMsg || res.errmsg || '' }
+    const errCode = res.errCode || res.errcode || 0
+    console.log('[content-check] imgSecCheck done errCode=' + errCode)
+    return { errCode, errMsg: res.errMsg || res.errmsg || '' }
   } catch (e) {
-    return { errCode: (e && (e.errCode || e.errcode)) || -1, errMsg: (e && (e.errMsg || e.errmsg || e.message)) || '' }
+    const ec = (e && (e.errCode || e.errcode)) || 0
+    console.log('[content-check] imgSecCheck error errCode=' + ec + ' msg=' + ((e && (e.errMsg || e.message)) || ''))
+    return { errCode: ec, errMsg: (e && (e.errMsg || e.errmsg || e.message)) || '' }
   }
 }
 
@@ -107,6 +98,27 @@ async function getUser (openid) {
   }
   // 未建 wx_users（游客降级）时归属共享游客档案
   return { id: FIXED_USER_ID, nickname: '毛孩子家长', avatar_url: '' }
+}
+
+// 读取时用 wx_users 当前资料覆盖发布时的昵称/头像快照，资料改名后历史动态同步更新
+async function attachAuthors (items) {
+  const list = Array.isArray(items) ? items : []
+  if (list.length === 0) return list
+  const ids = [...new Set(list.map((x) => x && x.user_id).filter(Boolean))]
+  const map = {}
+  if (ids.length > 0) {
+    const rows = await supabase('/rest/v1/wx_users?select=id,nickname,avatar_url&id=in.(' + ids.join(',') + ')')
+    ;(Array.isArray(rows) ? rows : []).forEach((u) => { if (u && u.id) map[u.id] = u })
+  }
+  return list.map((x) => {
+    const u = map[x.user_id]
+    if (!u) return x
+    return {
+      ...x,
+      nickname: u.nickname || x.nickname || '毛孩子家长',
+      avatar_url: u.avatar_url || x.avatar_url || ''
+    }
+  })
 }
 
 function genInviteCode () {
@@ -168,7 +180,7 @@ exports.main = async (event = {}) => {
       case 'checkImage': {
         const mediaUrl = String(event.mediaUrl || '').trim()
         if (!/^https?:\/\//.test(mediaUrl)) return { ok: false, error: '图片地址不合法' }
-        const r = await checkImage(OPENID, mediaUrl)
+        const r = await checkImage(mediaUrl)
         return { ok: r.errCode === 0, code: r.errCode, error: r.errCode === 0 ? '' : '图片检测未通过', detail: r.errMsg }
       }
       case 'createPost': {
@@ -186,12 +198,13 @@ exports.main = async (event = {}) => {
           return { ok: false, error: '图片地址不合法' }
         }
         if (imageUrl) {
-          const imgRes = await checkImage(OPENID, imageUrl)
+          const imgRes = await checkImage(imageUrl)
           if (imgRes.errCode !== 0) {
-            // 87014=违规；其余为接口异常，透出错误码便于排查
             const msg = imgRes.errCode === 87014
               ? '图片包含敏感信息，请更换后再试'
-              : '图片检测失败(' + imgRes.errCode + ')，请稍后再试'
+              : imgRes.errCode === -2
+                ? '图片无法完成安全检测（需小于 1MB 且边长不超过 750x1334），请压缩后重试'
+                : '图片检测失败(' + imgRes.errCode + ')，请稍后再试'
             return { ok: false, code: imgRes.errCode, error: msg, detail: imgRes.errMsg }
           }
         }
@@ -216,10 +229,24 @@ exports.main = async (event = {}) => {
         data = Array.isArray(rows) ? rows[0] : rows
         break
       }
+      case 'deletePost': {
+        const postId = String(event.postId || '').trim()
+        if (!postId) return { ok: false, error: '缺少动态 id' }
+        const user = await getUser(OPENID)
+        const rows = await supabase('/rest/v1/posts?select=id,user_id,circle_id&id=eq.' + postId)
+        const post = Array.isArray(rows) && rows[0]
+        if (!post) return { ok: false, error: '动态不存在或已被删除' }
+        if (post.user_id !== user.id) return { ok: false, error: '只能删除自己发布的动态' }
+        await supabase('/rest/v1/post_likes?post_id=eq.' + postId, { method: 'DELETE' })
+        await supabase('/rest/v1/post_comments?post_id=eq.' + postId, { method: 'DELETE' })
+        await supabase('/rest/v1/posts?id=eq.' + postId, { method: 'DELETE' })
+        data = { id: postId, circle_id: post.circle_id || null }
+        break
+      }
       case 'getPosts':
         // 仅公域动态；圈内动态走 getCirclePosts（成员校验）
         data = await attachLiked(
-          await supabase('/rest/v1/posts?select=*&circle_id=is.null&order=created_at.desc&limit=50'),
+          await attachAuthors(await supabase('/rest/v1/posts?select=*&circle_id=is.null&order=created_at.desc&limit=50')),
           (await getUser(OPENID)).id
         )
         break
@@ -228,7 +255,7 @@ exports.main = async (event = {}) => {
         if (!tag) return { ok: false, error: '缺少话题' }
         const filter = encodeURIComponent('{"' + tag + '"}')
         data = await attachLiked(
-          await supabase('/rest/v1/posts?select=*&circle_id=is.null&tags=cs.' + filter + '&order=created_at.desc&limit=50'),
+          await attachAuthors(await supabase('/rest/v1/posts?select=*&circle_id=is.null&tags=cs.' + filter + '&order=created_at.desc&limit=50')),
           (await getUser(OPENID)).id
         )
         break
@@ -336,7 +363,7 @@ exports.main = async (event = {}) => {
           return { ok: false, error: '你还不是该圈子成员' }
         }
         data = await attachLiked(
-          await supabase('/rest/v1/posts?select=*&circle_id=eq.' + circleId + '&order=created_at.desc&limit=50'),
+          await attachAuthors(await supabase('/rest/v1/posts?select=*&circle_id=eq.' + circleId + '&order=created_at.desc&limit=50')),
           user.id
         )
         break
@@ -366,7 +393,9 @@ exports.main = async (event = {}) => {
       case 'getComments': {
         const postId = String(event.postId || '').trim()
         if (!postId) return { ok: false, error: '缺少动态 id' }
-        data = await supabase('/rest/v1/post_comments?select=*&post_id=eq.' + postId + '&order=created_at.asc&limit=100')
+        data = await attachAuthors(
+          await supabase('/rest/v1/post_comments?select=*&post_id=eq.' + postId + '&order=created_at.asc&limit=100')
+        )
         break
       }
       case 'getPost': {
@@ -375,7 +404,7 @@ exports.main = async (event = {}) => {
         const rows = await supabase('/rest/v1/posts?select=*&id=eq.' + postId)
         const p = Array.isArray(rows) && rows[0]
         if (!p) return { ok: false, error: '动态不存在' }
-        data = (await attachLiked([p], (await getUser(OPENID)).id))[0]
+        data = (await attachLiked(await attachAuthors([p]), (await getUser(OPENID)).id))[0]
         break
       }
       case 'addComment': {

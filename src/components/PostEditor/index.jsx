@@ -1,10 +1,46 @@
 import { useEffect, useState } from 'react'
-import { View, Text, Textarea, Image } from '@tarojs/components'
+import { View, Text, Textarea, Image, Canvas } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { createPost } from '../../lib/api'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/env'
 import './index.scss'
+
+// 微信 imgSecCheck 同步接口要求 ≤1MB 且 ≤750x1334：发布前用离屏 Canvas 等比压缩
+const MAX_IMG_W = 750
+const MAX_IMG_H = 1334
+
+const compressForCheck = (tempPath) => new Promise((resolve, reject) => {
+  Taro.getImageInfo({ src: tempPath })
+    .then((info) => {
+      const iw = info.width || MAX_IMG_W
+      const ih = info.height || MAX_IMG_H
+      const scale = Math.min(MAX_IMG_W / iw, MAX_IMG_H / ih, 1)
+      const w = Math.max(1, Math.round(iw * scale))
+      const h = Math.max(1, Math.round(ih * scale))
+      const ctx = Taro.createCanvasContext('postCompressCanvas')
+      ctx.setFillStyle('#FFFFFF')
+      ctx.fillRect(0, 0, w, h)
+      ctx.drawImage(tempPath, 0, 0, w, h)
+      ctx.draw(false, () => {
+        Taro.canvasToTempFilePath({
+          canvasId: 'postCompressCanvas',
+          x: 0,
+          y: 0,
+          width: w,
+          height: h,
+          destWidth: w,
+          destHeight: h,
+          fileType: 'jpg',
+          quality: 0.8
+        }).then((res) => {
+          if (res && res.tempFilePath) resolve(res.tempFilePath)
+          else reject(new Error('压缩失败'))
+        }).catch(reject)
+      })
+    })
+    .catch(reject)
+})
 
 // 上传图片：云存储（fileID 展示 + 临时公网 URL 检测）→ 回退 Supabase storage（公网 URL）
 const uploadImage = async (tempPath) => {
@@ -108,7 +144,14 @@ export default function PostEditor ({ visible = false, circleId = '', placeholde
     try {
       let imageUrl = ''
       if (tempPath) {
-        const up = picked || (await uploadImage(tempPath))
+        let srcPath = tempPath
+        if (!picked) {
+          try {
+            const compressed = await compressForCheck(tempPath)
+            if (compressed) srcPath = compressed
+          } catch (e) {}
+        }
+        const up = picked || (await uploadImage(srcPath))
         if (!up) {
           Taro.showToast({ title: '图片上传失败，请重试', icon: 'none' })
           return
@@ -162,6 +205,7 @@ export default function PostEditor ({ visible = false, circleId = '', placeholde
           </View>
         </View>
       </View>
+      <Canvas canvasId='postCompressCanvas' className='pe-compress-canvas' />
     </View>
   )
 }

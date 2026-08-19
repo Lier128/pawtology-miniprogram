@@ -55,7 +55,7 @@ export default function Topic () {
       )}
 
       {posts.map((p) => (
-        <PostCard key={p.id} post={p} />
+        <PostCard key={p.id} post={p} onDeleted={load} />
       ))}
     </View>
   )

@@ -39,6 +39,16 @@
   color: #9ABBBB;
 }
 
+.pc-del {
+  margin-left: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #F4FAFA;
+  color: #9ABBBB;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .pc-content {
   display: block;
   margin-top: 10px;
@@ -56,10 +66,25 @@
 
 .pc-img {
   width: 100%;
-  height: 360rpx;
   margin-top: 10px;
   border-radius: 14px;
   background: #F4FAFA;
+  display: block;
+}
+
+.pc-img-cap {
+  width: 100%;
+  height: 900rpx;
+  margin-top: 10px;
+  border-radius: 14px;
+  background: #F4FAFA;
+  overflow: hidden;
+}
+
+.pc-img-fit {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .pc-actions {
