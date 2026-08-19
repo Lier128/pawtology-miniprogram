@@ -91,6 +91,7 @@ const cloudApi = {
   getPosts: () => cloudCall('content-check', { op: 'getPosts' }),
   createPost: (content, imageUrl, circleId) => cloudCall('content-check', { op: 'createPost', content, imageUrl, circleId }),
   deletePost: (postId) => cloudCall('content-check', { op: 'deletePost', postId }),
+  reportPost: (postId, reason) => cloudCall('content-check', { op: 'reportPost', postId, reason }),
   createCircle: (name) => cloudCall('content-check', { op: 'createCircle', name }),
   joinCircle: (inviteCode) => cloudCall('content-check', { op: 'joinCircle', inviteCode }),
   getMyCircles: () => cloudCall('content-check', { op: 'getMyCircles' }),
@@ -142,6 +143,9 @@ export async function deletePost (postId) {
   cacheClear('cache.posts')
   if (r && r.circle_id) cacheClear('cache.circle.' + r.circle_id)
   return r
+}
+export function reportPost (postId, reason) {
+  return cloudApi.reportPost(postId, reason)
 }
 // 圈子相关全部走云函数（成员校验 + 内容安全），禁止游客直连
 export async function createCircle (name) { const r = await cloudApi.createCircle(name); cacheClear('cache.circles'); return r }

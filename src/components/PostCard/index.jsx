@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { View, Text, Image, Input } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { addComment, deletePost, getComments, toggleLike } from '../../lib/api'
+import { addComment, deletePost, getComments, reportPost, toggleLike } from '../../lib/api'
 import { currentUserId } from '../../lib/auth'
 import './index.scss'
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
+const REPORT_REASONS = ['色情低俗', '违法信息', '算命迷信', '抽奖诈骗', '其他违规']
 
 const timeText = (iso) => {
   const d = new Date(iso)
@@ -124,6 +125,22 @@ export default function PostCard ({ post, goTag = () => {}, onDeleted = () => {}
     })
   }
 
+  const onReport = () => {
+    Taro.showActionSheet({
+      itemList: REPORT_REASONS,
+      success: async (r) => {
+        if (r.tapIndex == null) return
+        const reason = REPORT_REASONS[r.tapIndex] || '其他违规'
+        try {
+          await reportPost(post.id, reason)
+          Taro.showToast({ title: '已举报，我们会尽快核实处理', icon: 'none' })
+        } catch (e) {
+          Taro.showToast({ title: ((e && e.message) || '举报失败').slice(0, 40), icon: 'none' })
+        }
+      }
+    })
+  }
+
   return (
     <View className='pc-card'>
       <View className='pc-head'>
@@ -132,7 +149,9 @@ export default function PostCard ({ post, goTag = () => {}, onDeleted = () => {}
           <Text className='pc-name'>{post.nickname || '毛孩子家长'}</Text>
           <Text className='pc-time'>{timeText(post.created_at)}</Text>
         </View>
-        {isMine && <View className='pc-del' onClick={onDelete}>删除</View>}
+        {isMine
+          ? <View className='pc-del' onClick={onDelete}>删除</View>
+          : <View className='pc-report' onClick={onReport}>举报</View>}
       </View>
       {post.content && <Text className='pc-content'>{renderContent(post.content, goTag)}</Text>}
       {post.image_url && (

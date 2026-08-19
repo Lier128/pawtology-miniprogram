@@ -1,9 +1,14 @@
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
+const SENSITIVE_RULES = require('./sensitive')
+
 const FIXED_USER_ID = '00000000-0000-0000-0000-000000000000'
 const SUPABASE_URL = process.env.SUPABASE_URL
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+const DASHSCOPE_BASE_URL = process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1'
+const DASHSCOPE_API_KEY = process.env.DASHSCOPE_API_KEY || ''
+const NSFW_MODEL = process.env.VISION_MODEL || 'qwen3-vl-flash'
 // 场景枚举：1 资料 / 2 评论 / 3 论坛 / 4 社交日志
 const SCENE_FORUM = 3
 const CONTENT_MAX = 500
@@ -35,8 +40,23 @@ async function supabase (path, options = {}) {
   return res.json()
 }
 
+// 本地敏感词硬校验：命中返回违规分类，未命中返回空串
+function matchSensitive (content) {
+  for (const rule of SENSITIVE_RULES) {
+    for (const w of rule.words) {
+      if (content.indexOf(w) !== -1) return rule.category
+    }
+  }
+  return ''
+}
+
 // 文本内容安全检测（2.0，scene：1 资料 / 2 评论 / 3 论坛 / 4 社交日志）
 async function checkText (openid, content, scene = SCENE_FORUM) {
+  const cat = matchSensitive(content)
+  if (cat) {
+    console.log('[content-check] local keyword block: ' + cat)
+    return { errCode: -10, errMsg: cat }
+  }
   try {
     const res = await cloud.openapi.security.msgSecCheck({
       openid,
@@ -116,6 +136,50 @@ async function uploadPostImage (buf, contentType) {
   return SUPABASE_URL + '/storage/v1/object/public/pet-images/' + path
 }
 
+// 视觉内容策略兜底：微信 imgSecCheck 漏判时，由视觉模型判定图片是否含
+// 色情低俗 / 违法信息 / 算命迷信 / 抽奖赌博诈骗内容。
+// 模型拒绝回答视为可疑；模型/网络异常时不阻断（仍以微信接口判定为准）
+async function checkImagePolicy (mediaUrl) {
+  if (!DASHSCOPE_API_KEY) return { nsfw: false, error: 'no-key' }
+  try {
+    const res = await fetch(DASHSCOPE_BASE_URL + '/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + DASHSCOPE_API_KEY
+      },
+      body: JSON.stringify({
+        model: NSFW_MODEL,
+        messages: [
+          { role: 'system', content: '你是内容安全审核助手。判断图片是否包含违规内容：色情低俗、违法信息（毒品/枪支/赌博等）、算命迷信、抽奖诈骗。只输出一个 JSON：{"block": true, "category": "分类名"} 或 {"block": false}，不要输出其它任何内容。' },
+          {
+            role: 'user',
+            content: [
+              { type: 'image_url', image_url: { url: mediaUrl } },
+              { type: 'text', text: '这张图片有违规内容吗？属于哪一类？' }
+            ]
+          }
+        ],
+        temperature: 0,
+        max_tokens: 20
+      }),
+      signal: AbortSignal.timeout(10000)
+    })
+    if (!res.ok) return { nsfw: false, error: 'HTTP ' + res.status }
+    const data = await res.json()
+    const text = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || ''
+    const m = text.match(/\{\s*"block"\s*:\s*(true|false)/i)
+    if (m) {
+      const category = (text.match(/"category"\s*:\s*"([^"]+)"/) || [])[1] || ''
+      return { nsfw: m[1].toLowerCase() === 'true', category, error: '' }
+    }
+    // 无有效输出（含安全拒绝）→ 按可疑处理
+    return { nsfw: true, error: 'model-no-verdict' }
+  } catch (e) {
+    return { nsfw: false, error: (e && e.message) || 'error' }
+  }
+}
+
 async function getUser (openid) {
   const rows = await supabase('/rest/v1/wx_users?select=id,nickname,avatar_url&openid=eq.' + encodeURIComponent(openid))
   if (Array.isArray(rows) && rows[0] && rows[0].id) {
@@ -144,6 +208,12 @@ async function attachAuthors (items) {
       avatar_url: u.avatar_url || x.avatar_url || ''
     }
   })
+}
+
+// 举报达到阈值（3 次）的动态自动从公开列表隐藏（report_count 列由 SQL 新增，
+// 未建列前字段为 undefined，不影响过滤逻辑）
+function hideReported (list) {
+  return (Array.isArray(list) ? list : []).filter((p) => !(p.report_count >= 3))
 }
 
 function genInviteCode () {
@@ -215,7 +285,9 @@ exports.main = async (event = {}) => {
         if (textRes.errCode !== 0) {
           const msg = textRes.errCode === 87014
             ? '内容包含敏感信息，请修改后重试'
-            : '内容检测失败(' + textRes.errCode + ')，请稍后再试'
+            : textRes.errCode === -10
+              ? '内容涉及' + textRes.errMsg + '，禁止发布'
+              : '内容检测失败(' + textRes.errCode + ')，请稍后再试'
           return { ok: false, code: textRes.errCode, error: msg, detail: textRes.errMsg }
         }
         let imageUrl = String(event.imageUrl || '').trim()
@@ -231,6 +303,13 @@ exports.main = async (event = {}) => {
                 ? '图片无法完成安全检测（需小于 1MB 且边长不超过 750x1334），请压缩后重试'
                 : '图片检测失败(' + imgRes.errCode + ')，请稍后再试'
             return { ok: false, code: imgRes.errCode, error: msg, detail: imgRes.errMsg }
+          }
+          // 视觉策略兜底：微信判"正常"后仍由视觉模型复核四类违规内容
+          const policy = await checkImagePolicy(imageUrl)
+          console.log('[content-check] image policy block=' + policy.nsfw + ' cat=' + (policy.category || '') + ' err=' + policy.error)
+          if (policy.nsfw) {
+            const cat = policy.category ? '（' + policy.category + '）' : ''
+            return { ok: false, code: -3, error: '图片涉及' + cat + '违规内容，禁止发布', detail: policy.error || '' }
           }
           // 转存到 Supabase 公共桶，入库永久 URL（云存储临时 URL 十几分钟即过期）
           try {
@@ -274,10 +353,35 @@ exports.main = async (event = {}) => {
         data = { id: postId, circle_id: post.circle_id || null }
         break
       }
+      case 'reportPost': {
+        const postId = String(event.postId || '').trim()
+        const reason = String(event.reason || '其他').trim().slice(0, 20)
+        if (!postId) return { ok: false, error: '缺少动态 id' }
+        const user = await getUser(OPENID)
+        const exists = await supabase('/rest/v1/posts?select=id&id=eq.' + postId)
+        if (!(Array.isArray(exists) && exists.length > 0)) return { ok: false, error: '动态不存在或已被删除' }
+        const dup = await supabase('/rest/v1/post_reports?select=id&post_id=eq.' + postId + '&user_id=eq.' + user.id)
+        if (Array.isArray(dup) && dup.length > 0) {
+          return { ok: true, data: { reported: true, already: true } }
+        }
+        await supabase('/rest/v1/post_reports', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: { post_id: postId, user_id: user.id, reason }
+        })
+        // 举报计数 +1（report_count 列需 SQL 新增，未建列前容错忽略）
+        try {
+          const rows = await supabase('/rest/v1/posts?select=report_count&id=eq.' + postId)
+          const cur = (Array.isArray(rows) && rows[0] && rows[0].report_count) || 0
+          await supabase('/rest/v1/posts?id=eq.' + postId, { method: 'PATCH', body: { report_count: cur + 1 } })
+        } catch (e) {}
+        data = { reported: true, already: false }
+        break
+      }
       case 'getPosts':
         // 仅公域动态；圈内动态走 getCirclePosts（成员校验）
         data = await attachLiked(
-          await attachAuthors(await supabase('/rest/v1/posts?select=*&circle_id=is.null&order=created_at.desc&limit=50')),
+          await attachAuthors(hideReported(await supabase('/rest/v1/posts?select=*&circle_id=is.null&order=created_at.desc&limit=50'))),
           (await getUser(OPENID)).id
         )
         break
@@ -286,7 +390,7 @@ exports.main = async (event = {}) => {
         if (!tag) return { ok: false, error: '缺少话题' }
         const filter = encodeURIComponent('{"' + tag + '"}')
         data = await attachLiked(
-          await attachAuthors(await supabase('/rest/v1/posts?select=*&circle_id=is.null&tags=cs.' + filter + '&order=created_at.desc&limit=50')),
+          await attachAuthors(hideReported(await supabase('/rest/v1/posts?select=*&circle_id=is.null&tags=cs.' + filter + '&order=created_at.desc&limit=50'))),
           (await getUser(OPENID)).id
         )
         break
@@ -308,8 +412,9 @@ exports.main = async (event = {}) => {
         if (!name) return { ok: false, error: '圈子名称不能为空' }
         // 圈子名称会展示给其他成员，纳入内容安全检测（接口异常不阻断，仅违规拒绝）
         const nameRes = await checkText(OPENID, name, 3)
-        if (nameRes.errCode === 87014) {
-          return { ok: false, code: 87014, error: '圈子名称包含敏感信息，请修改后重试', detail: nameRes.errMsg }
+        if (nameRes.errCode === 87014 || nameRes.errCode === -10) {
+          const msg = nameRes.errCode === -10 ? '圈子名称涉及' + nameRes.errMsg + '，禁止使用' : '圈子名称包含敏感信息，请修改后重试'
+          return { ok: false, code: nameRes.errCode, error: msg, detail: nameRes.errMsg }
         }
         const user = await getUser(OPENID)
         const myCount = await supabase('/rest/v1/circle_members?select=id&user_id=eq.' + user.id)
@@ -399,7 +504,7 @@ exports.main = async (event = {}) => {
           return { ok: false, error: '你还不是该圈子成员' }
         }
         data = await attachLiked(
-          await attachAuthors(await supabase('/rest/v1/posts?select=*&circle_id=eq.' + circleId + '&order=created_at.desc&limit=50')),
+          await attachAuthors(hideReported(await supabase('/rest/v1/posts?select=*&circle_id=eq.' + circleId + '&order=created_at.desc&limit=50'))),
           user.id
         )
         break
@@ -440,7 +545,8 @@ exports.main = async (event = {}) => {
         const rows = await supabase('/rest/v1/posts?select=*&id=eq.' + postId)
         const p = Array.isArray(rows) && rows[0]
         if (!p) return { ok: false, error: '动态不存在' }
-        data = (await attachLiked(await attachAuthors([p]), (await getUser(OPENID)).id))[0]
+        data = (await attachLiked(await attachAuthors(hideReported([p])), (await getUser(OPENID)).id))[0]
+        if (!data) return { ok: false, error: '动态不存在或已被隐藏' }
         break
       }
       case 'addComment': {
@@ -449,7 +555,11 @@ exports.main = async (event = {}) => {
         if (!postId || !content) return { ok: false, error: '评论内容不能为空' }
         const textRes = await checkText(OPENID, content, 2)
         if (textRes.errCode !== 0) {
-          const msg = textRes.errCode === 87014 ? '评论包含敏感信息，请修改后重试' : '评论检测失败(' + textRes.errCode + ')，请稍后再试'
+          const msg = textRes.errCode === 87014
+            ? '评论包含敏感信息，请修改后重试'
+            : textRes.errCode === -10
+              ? '评论涉及' + textRes.errMsg + '，禁止发布'
+              : '评论检测失败(' + textRes.errCode + ')，请稍后再试'
           return { ok: false, code: textRes.errCode, error: msg, detail: textRes.errMsg }
         }
         const user = await getUser(OPENID)
