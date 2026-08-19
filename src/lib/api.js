@@ -75,6 +75,7 @@ const rest = {
 const cloudApi = {
   getPets: async () => ((await cloudCall('data', { op: 'getPets' })) || []).map(normalizePet),
   getFoods: () => cloudCall('data', { op: 'getFoods' }),
+  getDashboard: () => cloudCall('data', { op: 'getDashboard' }),
   getHistory: async (petId, limit) => ((await cloudCall('data', { op: 'getHistory', petId, limit })) || []).map(normalizeHistory),
   createPet: (input) => cloudCall('data', { op: 'createPet', input }),
   updatePet: (id, input) => cloudCall('data', { op: 'updatePet', id, input }),
@@ -103,11 +104,16 @@ const useCloud = () => !!Taro.cloud
 
 export function getPets () { return cacheGet('cache.pets', () => (useCloud() ? cloudApi.getPets() : rest.getPets())) }
 export function getFoods () { return cacheGet('cache.foods', () => (useCloud() ? cloudApi.getFoods() : rest.getFoods())) }
+// 首页合并接口：云模式一次返回全部；游客模式返回 null，由页面走原有分散请求
+export function getDashboard () {
+  if (!useCloud()) return Promise.resolve(null)
+  return cacheGet('cache.dashboard', () => cloudApi.getDashboard())
+}
 export function getHistory (petId, limit) { return cacheGet('cache.history.' + petId + (limit ? '.' + limit : ''), () => (useCloud() ? cloudApi.getHistory(petId, limit) : rest.getHistory(petId, limit))) }
-export async function createPet (input) { const r = await (useCloud() ? cloudApi.createPet(input) : rest.createPet(input)); cacheClear('cache.pets'); return r }
-export async function updatePet (id, input) { const r = await (useCloud() ? cloudApi.updatePet(id, input) : rest.updatePet(id, input)); cacheClear('cache.pets'); return r }
-export async function deletePet (id) { const r = await (useCloud() ? cloudApi.deletePet(id) : rest.deletePet(id)); cacheClear('cache.pets'); return r }
-export async function addHistory (petId, foodNames, results, kind) { const r = await (useCloud() ? cloudApi.addHistory(petId, foodNames, results, kind) : rest.addHistory(petId, foodNames, results, kind)); cacheClear('cache.history.' + petId); return r }
+export async function createPet (input) { const r = await (useCloud() ? cloudApi.createPet(input) : rest.createPet(input)); cacheClear('cache.pets', 'cache.dashboard'); return r }
+export async function updatePet (id, input) { const r = await (useCloud() ? cloudApi.updatePet(id, input) : rest.updatePet(id, input)); cacheClear('cache.pets', 'cache.dashboard'); return r }
+export async function deletePet (id) { const r = await (useCloud() ? cloudApi.deletePet(id) : rest.deletePet(id)); cacheClear('cache.pets', 'cache.dashboard'); return r }
+export async function addHistory (petId, foodNames, results, kind) { const r = await (useCloud() ? cloudApi.addHistory(petId, foodNames, results, kind) : rest.addHistory(petId, foodNames, results, kind)); cacheClear('cache.history.' + petId, 'cache.dashboard'); return r }
 export function updateProfile (input) { return useCloud() ? cloudApi.updateProfile(input) : rest.updateProfile(input) }
 export function getPosts () { return cacheGet('cache.posts', () => (useCloud() ? cloudApi.getPosts() : rest.getPosts())) }
 // 发布动态必须经过内容安全检测：只走云函数，禁止游客直连写库
@@ -126,8 +132,8 @@ export async function leaveCircle (circleId) { const r = await cloudApi.leaveCir
 export function getPostsByTag (tag) { return cacheGet('cache.topic.' + tag, () => cloudApi.getPostsByTag(tag)) }
 export function getHotTags () { return cloudApi.getHotTags() }
 export function getReminders (petId) { return useCloud() ? cloudApi.getReminders(petId) : Promise.resolve([]) }
-export function addReminder (petId, input) { return cloudApi.addReminder(petId, input) }
-export function deleteReminder (id) { return cloudApi.deleteReminder(id) }
+export async function addReminder (petId, input) { const r = await cloudApi.addReminder(petId, input); cacheClear('cache.dashboard'); return r }
+export async function deleteReminder (id) { const r = await cloudApi.deleteReminder(id); cacheClear('cache.dashboard'); return r }
 export function getMilestones (petId) { return cacheGet('cache.milestones.' + petId, () => cloudApi.getMilestones(petId)) }
 export async function addMilestone (petId, input) { const r = await cloudApi.addMilestone(petId, input); cacheClear('cache.milestones.' + petId); return r }
 export async function updateMilestone (id, input) { const r = await cloudApi.updateMilestone(id, input); if (r && r.pet_id) cacheClear('cache.milestones.' + r.pet_id); return r }

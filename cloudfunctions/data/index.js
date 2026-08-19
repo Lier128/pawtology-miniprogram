@@ -53,6 +53,19 @@ exports.main = async (event = {}) => {
       case 'getHistory':
         data = await supabase('/rest/v1/history?select=*&pet_id=eq.' + event.petId + '&order=checked_at.desc' + (event.limit ? '&limit=' + event.limit : ''))
         break
+      case 'getDashboard': {
+        // 首页合并接口：一次返回宠物、食物库、每只宠物的最近记录与健康提醒
+        const pets = await supabase('/rest/v1/pets?select=*&user_id=eq.' + userId + '&order=created_at.desc')
+        const foods = await supabase('/rest/v1/foods?select=*&order=name.asc')
+        const historyMap = {}
+        const remindersMap = {}
+        await Promise.all((Array.isArray(pets) ? pets : []).map(async (p) => {
+          historyMap[p.id] = await supabase('/rest/v1/history?select=*&pet_id=eq.' + p.id + '&order=checked_at.desc&limit=10').catch(() => [])
+          remindersMap[p.id] = await supabase('/rest/v1/reminders?select=*&pet_id=eq.' + p.id + '&user_id=eq.' + userId + '&order=last_date.asc').catch(() => [])
+        }))
+        data = { pets: Array.isArray(pets) ? pets : [], foods: Array.isArray(foods) ? foods : [], historyMap, remindersMap }
+        break
+      }
       case 'createPet':
         data = await firstRow(await supabase('/rest/v1/pets', {
           method: 'POST',

@@ -4,7 +4,7 @@ import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { addReminder, deleteReminder, getFoods, getHistory, getPets, getReminders } from '../../lib/api'
 import { filterHistoryByRange, groupHistoryByDay } from '../../lib/history'
 import ResultSheet from '../../components/ResultSheet'
-import BrandLoading from '../../components/BrandLoading'
+import SkeletonList from '../../components/SkeletonList'
 import { shareOf } from '../../lib/share'
 import './index.scss'
 
@@ -219,7 +219,7 @@ export default function History () {
         </ScrollView>
       )}
 
-      {loading && <BrandLoading text='正在整理健康档案…' />}
+      {loading && <SkeletonList rows={3} />}
 
       {!loading && (
         <View className='mh-body'>

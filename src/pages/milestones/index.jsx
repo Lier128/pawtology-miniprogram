@@ -4,7 +4,7 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { addMilestone, deleteMilestone, getMilestones, getPets, updateMilestone } from '../../lib/api'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/env'
-import BrandLoading from '../../components/BrandLoading'
+import SkeletonList from '../../components/SkeletonList'
 import BrandModal from '../../components/BrandModal'
 import './index.scss'
 
@@ -232,7 +232,7 @@ export default function Milestones () {
         </ScrollView>
       )}
 
-      {loading && <BrandLoading text='正在翻找宠物的大事…' />}
+      {loading && <SkeletonList rows={3} />}
 
       {!loading && (
         <View className='ms-body'>

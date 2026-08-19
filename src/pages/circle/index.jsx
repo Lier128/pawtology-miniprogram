@@ -3,7 +3,7 @@ import { View, Text, Image, Button } from '@tarojs/components'
 import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { getCirclePosts, getMyCircles, joinCircle, leaveCircle } from '../../lib/api'
 import { currentUserId } from '../../lib/auth'
-import BrandLoading from '../../components/BrandLoading'
+import SkeletonList from '../../components/SkeletonList'
 import BrandModal from '../../components/BrandModal'
 import PostEditor from '../../components/PostEditor'
 import './index.scss'
@@ -124,7 +124,7 @@ export default function Circle () {
         <Text className='ci-list-count'>{posts.length} 条</Text>
       </View>
 
-      {loading && <BrandLoading text='正在加载圈内动态…' />}
+      {loading && <SkeletonList rows={3} />}
       {error && (
         <View className='ci-tip'>
           <Text>{error}</Text>

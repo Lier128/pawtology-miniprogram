@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Button } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
-import { deletePet, getFoods, getHistory, getPets, getReminders } from '../../lib/api'
+import { deletePet, getDashboard, getFoods, getHistory, getPets, getReminders } from '../../lib/api'
 import { ensureLogin, getUser } from '../../lib/auth'
 import ResultSheet from '../../components/ResultSheet'
 import ShareSheet from '../../components/ShareSheet'
 import WxacodeModal from '../../components/WxacodeModal'
 import UpdateDialog from '../../components/UpdateDialog'
-import BrandLoading from '../../components/BrandLoading'
+import SkeletonList from '../../components/SkeletonList'
 import BrandModal from '../../components/BrandModal'
 import { shareOf, SHARE_TITLE } from '../../lib/share'
 import { hasPendingUpdate, shouldShowReleaseNotes } from '../../lib/update'
@@ -95,35 +95,65 @@ export default function PetList () {
       setError('')
     }
     try {
-      // 食物库与宠物列表并行请求，避免串行等待
-      const [foods, list] = await Promise.all([getFoods().catch(() => []), getPets()])
-      const fm = {}
-      foods.forEach((f) => { fm[f.name] = f.emoji })
-      setFoodMap(fm)
-      setPets(list)
-      if (list.length === 0) {
-        setRecentPetId(null)
-        setRecent([])
-        setRemindMap({})
-        return
-      }
-      // 每只宠物的健康提醒：统计即将到期/已过期数量
-      const rem = {}
-      await Promise.all(list.map(async (p) => {
-        try {
-          const rows = await getReminders(p.id)
-          const soon = (rows || []).filter((r) => {
+      const dash = await getDashboard()
+      let list = []
+      let withHistory = []
+      if (dash) {
+        // 云模式：合并接口一次返回全部
+        const fm = {}
+        ;(dash.foods || []).forEach((f) => { fm[f.name] = f.emoji })
+        setFoodMap(fm)
+        list = dash.pets || []
+        setPets(list)
+        if (list.length === 0) {
+          setRecentPetId(null)
+          setRecent([])
+          setRemindMap({})
+          return
+        }
+        const rem = {}
+        list.forEach((p) => {
+          const rows = (dash.remindersMap && dash.remindersMap[p.id]) || []
+          const soon = rows.filter((r) => {
             const last = new Date(r.last_date + 'T00:00:00')
             const next = new Date(last.getTime() + r.period_days * 86400000)
             return (next - new Date()) / 86400000 <= 7
           }).length
           if (soon > 0) rem[p.id] = soon
-        } catch (e) {}
-      }))
-      setRemindMap(rem)
-      const withHistory = await Promise.all(
-        list.map(async (p) => ({ petId: p.id, history: await getHistory(p.id, 10).catch(() => []) }))
-      )
+        })
+        setRemindMap(rem)
+        withHistory = list.map((p) => ({ petId: p.id, history: (dash.historyMap && dash.historyMap[p.id]) || [] }))
+      } else {
+        // 游客模式：保持原有分散请求
+        const [foods, pets] = await Promise.all([getFoods().catch(() => []), getPets()])
+        const fm = {}
+        foods.forEach((f) => { fm[f.name] = f.emoji })
+        setFoodMap(fm)
+        list = pets
+        setPets(list)
+        if (list.length === 0) {
+          setRecentPetId(null)
+          setRecent([])
+          setRemindMap({})
+          return
+        }
+        const rem = {}
+        await Promise.all(list.map(async (p) => {
+          try {
+            const rows = await getReminders(p.id)
+            const soon = (rows || []).filter((r) => {
+              const last = new Date(r.last_date + 'T00:00:00')
+              const next = new Date(last.getTime() + r.period_days * 86400000)
+              return (next - new Date()) / 86400000 <= 7
+            }).length
+            if (soon > 0) rem[p.id] = soon
+          } catch (e) {}
+        }))
+        setRemindMap(rem)
+        withHistory = await Promise.all(
+          list.map(async (p) => ({ petId: p.id, history: await getHistory(p.id, 10).catch(() => []) }))
+        )
+      }
       const hasRecords = withHistory.filter((r) => r.history.length > 0)
       if (hasRecords.length > 0) {
         const latest = hasRecords.reduce((a, b) =>
@@ -341,7 +371,7 @@ export default function PetList () {
           <Text className='mh-stat'><Text className='num'>{safeCount}</Text> 项安全</Text>
         </View>
 
-        {loading && <BrandLoading text='正在加载你的宝贝们…' />}
+        {loading && <SkeletonList rows={3} />}
         {error && (
           <View className='mh-card mh-empty'>
             <Text>{error}</Text>

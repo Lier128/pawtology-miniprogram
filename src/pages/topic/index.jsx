@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { View, Text, Image } from '@tarojs/components'
 import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { getPostsByTag } from '../../lib/api'
-import BrandLoading from '../../components/BrandLoading'
+import SkeletonList from '../../components/SkeletonList'
 import { shareOf } from '../../lib/share'
 import './index.scss'
 
@@ -59,7 +59,7 @@ export default function Topic () {
         <Text className='tp-hero-sub'>{loading ? '…' : posts.length + ' 条动态'}</Text>
       </View>
 
-      {loading && <BrandLoading text='正在加载话题动态…' />}
+      {loading && <SkeletonList rows={3} />}
       {error && <View className='tp-tip'>{error}</View>}
 
       {!loading && !error && posts.length === 0 && (

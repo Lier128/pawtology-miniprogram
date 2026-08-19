@@ -3,7 +3,7 @@ import { View, Text, Image, Button, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { createCircle, getHotTags, getMyCircles, getPosts, joinCircle } from '../../lib/api'
 import { shareOf } from '../../lib/share'
-import BrandLoading from '../../components/BrandLoading'
+import SkeletonList from '../../components/SkeletonList'
 import BrandModal from '../../components/BrandModal'
 import PostEditor from '../../components/PostEditor'
 import './index.scss'
@@ -179,7 +179,7 @@ export default function Moments () {
             </ScrollView>
           )}
 
-          {loading && <BrandLoading text='正在加载萌友动态…' />}
+          {loading && <SkeletonList rows={3} />}
           {error && <View className='mm-tip'>{error}</View>}
 
           {!loading && !error && posts.length === 0 && (
@@ -208,7 +208,7 @@ export default function Moments () {
 
       {tab === 'circles' && (
         <View>
-          {loading && <BrandLoading text='正在加载我的圈子…' />}
+          {loading && <SkeletonList rows={2} avatar={false} />}
           {error && <View className='mm-tip'>{error}</View>}
 
           {!loading && !error && circles.length === 0 && (
