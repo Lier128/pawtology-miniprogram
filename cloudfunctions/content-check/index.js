@@ -283,8 +283,12 @@ function extractTags (content) {
 
 exports.main = async (event = {}) => {
   const { OPENID } = cloud.getWXContext()
-  if (!OPENID) return { ok: false, error: '参数不完整：缺少 openid' }
   const op = event.op
+  // 测试专用接口（checkText/checkImage）允许在无 OPENID 时由数据库回退身份；
+  // 其余所有接口强制要求真实用户身份
+  if (!OPENID && op !== 'checkText' && op !== 'checkImage') {
+    return { ok: false, error: '参数不完整：缺少 openid' }
+  }
   try {
     let data
     switch (op) {
