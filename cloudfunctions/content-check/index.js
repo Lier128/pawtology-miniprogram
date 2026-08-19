@@ -65,7 +65,13 @@ async function checkText (openid, content, scene = SCENE_FORUM) {
       content
     })
     const errCode = res.errCode || res.errcode || 0
-    console.log('[content-check] msgSecCheck scene=' + scene + ' len=' + content.length + ' errCode=' + errCode)
+    // v2 违规判定在 result.suggest（pass/review/risky），不在顶层 errcode！
+    const suggest = (res.result && res.result.suggest) || ''
+    const detailRisky = Array.isArray(res.detail) && res.detail.some((d) => d && (d.errcode === 87014 || d.suggest === 'risky'))
+    console.log('[content-check] msgSecCheck scene=' + scene + ' len=' + content.length + ' errCode=' + errCode + ' suggest=' + suggest)
+    if (suggest === 'risky' || suggest === 'review' || detailRisky) {
+      return { errCode: 87014, errMsg: suggest === 'review' ? 'review' : 'risky content' }
+    }
     return { errCode, errMsg: res.errMsg || res.errmsg || '' }
   } catch (e) {
     const ec = (e && (e.errCode || e.errcode)) || -1
@@ -106,7 +112,12 @@ async function checkImage (mediaUrl) {
       media: { contentType, value: buf }
     })
     const errCode = res.errCode || res.errcode || 0
-    console.log('[content-check] imgSecCheck done errCode=' + errCode)
+    const suggest = (res.result && res.result.suggest) || ''
+    const detailRisky = Array.isArray(res.detail) && res.detail.some((d) => d && (d.errcode === 87014 || d.suggest === 'risky'))
+    console.log('[content-check] imgSecCheck done errCode=' + errCode + ' suggest=' + suggest)
+    if (suggest === 'risky' || suggest === 'review' || detailRisky) {
+      return { errCode: 87014, errMsg: suggest === 'review' ? 'review' : 'risky content', buf, contentType }
+    }
     return { errCode, errMsg: res.errMsg || res.errmsg || '', buf, contentType }
   } catch (e) {
     const ec = (e && (e.errCode || e.errcode)) || 0
