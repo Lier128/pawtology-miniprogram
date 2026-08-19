@@ -63,22 +63,33 @@ export default function Milestones () {
   const [tempPath, setTempPath] = useState('')
   const savingRef = useRef(false)
   const loadedRef = useRef(false)
+  const loadSeq = useRef(0)
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current
     if (!loadedRef.current) setLoading(true)
     getPets().then((listPets) => {
+      if (seq !== loadSeq.current) return
       setPets(listPets)
       if (!listPets.some((p) => p.id === petId)) setPetId(listPets[0] ? listPets[0].id : null)
     }).catch(() => {})
     if (petId) {
       getMilestones(petId)
-        .then((rows) => setList(Array.isArray(rows) ? rows : []))
-        .catch(() => setList([]))
+        .then((rows) => {
+          if (seq !== loadSeq.current) return
+          setList(Array.isArray(rows) ? rows : [])
+        })
+        .catch(() => {
+          if (seq !== loadSeq.current) return
+          setList([])
+        })
         .finally(() => {
+          if (seq !== loadSeq.current) return
           loadedRef.current = true
           setLoading(false)
         })
     } else {
+      if (seq !== loadSeq.current) return
       setList([])
       loadedRef.current = true
       setLoading(false)

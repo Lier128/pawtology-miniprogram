@@ -104,13 +104,16 @@ export default function History () {
   const [savingRem, setSavingRem] = useState(false)
   const [remForm, setRemForm] = useState({ type: '疫苗', name: '', periodDays: '30', lastDate: todayStr() })
   const loadedRef = useRef(false)
+  const loadSeq = useRef(0)
 
   const pet = pets.find((p) => p.id === petId) || null
 
   const load = useCallback(() => {
+    const seq = ++loadSeq.current
     // 切换宠物时重新走加载态；已有数据时静默刷新
     if (!loadedRef.current) setLoading(true)
     getPets().then((list) => {
+      if (seq !== loadSeq.current) return
       setPets(list)
       if (!list.some((p) => p.id === petId)) setPetId(list[0] ? list[0].id : null)
     }).catch(() => {})
@@ -119,19 +122,23 @@ export default function History () {
         getHistory(petId).catch(() => []),
         getReminders(petId).catch(() => [])
       ]).then(([h, r]) => {
+        if (seq !== loadSeq.current) return
         setRecords(h)
         setReminders(r)
       }).finally(() => {
+        if (seq !== loadSeq.current) return
         loadedRef.current = true
         setLoading(false)
       })
     } else {
+      if (seq !== loadSeq.current) return
       setRecords([])
       setReminders([])
       loadedRef.current = true
       setLoading(false)
     }
     getFoods().then((fs) => {
+      if (seq !== loadSeq.current) return
       const m = {}
       fs.forEach((f) => { m[f.name] = f.emoji })
       setFoodMap(m)
