@@ -26,6 +26,11 @@ const cacheGet = async (key, fn) => {
 const cacheClear = (...keys) => {
   try { keys.forEach((k) => Taro.removeStorageSync(k)) } catch (e) {}
 }
+// 强制刷新：清缓存后重新拉取并回写缓存
+const cacheRefresh = async (key, fn) => {
+  cacheClear(key)
+  return cacheGet(key, fn)
+}
 
 const arr = (v) => (Array.isArray(v) ? v : [])
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
@@ -121,7 +126,10 @@ export async function updatePet (id, input) { const r = await (useCloud() ? clou
 export async function deletePet (id) { const r = await (useCloud() ? cloudApi.deletePet(id) : rest.deletePet(id)); cacheClear('cache.pets', 'cache.dashboard'); return r }
 export async function addHistory (petId, foodNames, results, kind) { const r = await (useCloud() ? cloudApi.addHistory(petId, foodNames, results, kind) : rest.addHistory(petId, foodNames, results, kind)); cacheClear('cache.history.' + petId, 'cache.dashboard'); return r }
 export function updateProfile (input) { return useCloud() ? cloudApi.updateProfile(input) : rest.updateProfile(input) }
-export function getPosts () { return cacheGet('cache.posts', () => (useCloud() ? cloudApi.getPosts() : rest.getPosts())) }
+export function getPosts (force) {
+  const fn = () => (useCloud() ? cloudApi.getPosts() : rest.getPosts())
+  return force ? cacheRefresh('cache.posts', fn) : cacheGet('cache.posts', fn)
+}
 // 发布动态必须经过内容安全检测：只走云函数，禁止游客直连写库
 export async function createPost (content, imageUrl, circleId) {
   const r = await cloudApi.createPost(content, imageUrl, circleId)
@@ -138,10 +146,21 @@ export async function deletePost (postId) {
 // 圈子相关全部走云函数（成员校验 + 内容安全），禁止游客直连
 export async function createCircle (name) { const r = await cloudApi.createCircle(name); cacheClear('cache.circles'); return r }
 export async function joinCircle (inviteCode) { const r = await cloudApi.joinCircle(inviteCode); cacheClear('cache.circles'); return r }
-export function getMyCircles () { return cacheGet('cache.circles', () => cloudApi.getMyCircles()) }
-export function getCirclePosts (circleId) { return cacheGet('cache.circle.' + circleId, () => cloudApi.getCirclePosts(circleId)) }
+export function getMyCircles (force) {
+  const fn = () => cloudApi.getMyCircles()
+  return force ? cacheRefresh('cache.circles', fn) : cacheGet('cache.circles', fn)
+}
+export function getCirclePosts (circleId, force) {
+  const key = 'cache.circle.' + circleId
+  const fn = () => cloudApi.getCirclePosts(circleId)
+  return force ? cacheRefresh(key, fn) : cacheGet(key, fn)
+}
 export async function leaveCircle (circleId) { const r = await cloudApi.leaveCircle(circleId); cacheClear('cache.circles'); return r }
-export function getPostsByTag (tag) { return cacheGet('cache.topic.' + tag, () => cloudApi.getPostsByTag(tag)) }
+export function getPostsByTag (tag, force) {
+  const key = 'cache.topic.' + tag
+  const fn = () => cloudApi.getPostsByTag(tag)
+  return force ? cacheRefresh(key, fn) : cacheGet(key, fn)
+}
 export function getHotTags () { return cloudApi.getHotTags() }
 export async function toggleLike (postId) { const r = await cloudApi.toggleLike(postId); cacheClear('cache.posts'); return r }
 export function getComments (postId) { return cloudApi.getComments(postId) }

@@ -27,6 +27,38 @@
   font-size: 12px;
 }
 
+.tp-hero-right {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.tp-refresh {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.tp-refresh-icon {
+  font-size: 16px;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.tp-refresh.spinning .tp-refresh-icon {
+  animation: tp-spin 0.8s linear infinite;
+}
+
+@keyframes tp-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .tp-tip {
   text-align: center;
   color: #6E9B9B;

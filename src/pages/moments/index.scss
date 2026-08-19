@@ -1,17 +1,57 @@
+.mm-scroll {
+  height: 100vh;
+  box-sizing: border-box;
+}
+
 .mm-page {
   min-height: 100vh;
   background: #F7FBFB;
   padding: 16px;
   padding-bottom: 40px;
+  box-sizing: border-box;
+}
+
+.mm-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 .mm-tabs {
   display: flex;
-  margin-bottom: 14px;
+  flex: 1;
   background: #FFFFFF;
   border-radius: 16px;
   padding: 4px;
   box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
+}
+
+.mm-refresh {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(18, 86, 86, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mm-refresh-icon {
+  font-size: 22px;
+  color: #187373;
+  font-weight: 700;
+}
+
+.mm-refresh.spinning .mm-refresh-icon {
+  animation: mm-spin 0.8s linear infinite;
+}
+
+@keyframes mm-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .mm-tab {

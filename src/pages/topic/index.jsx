@@ -16,16 +16,17 @@ export default function Topic () {
     try { return !Taro.getStorageSync('cache.topic.' + tag) } catch (e) { return true }
   })
   const [error, setError] = useState('')
+  const [refreshing, setRefreshing] = useState(false)
 
   useShareAppMessage(() => ({
     title: '#' + tag + '# 的萌友动态，看看大家都在分享什么',
     path: '/pages/topic/index?tag=' + encodeURIComponent(tag)
   }))
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force) => {
     setError('')
     try {
-      const list = await getPostsByTag(tag)
+      const list = await getPostsByTag(tag, force)
       setPosts(Array.isArray(list) ? list : [])
     } catch {
       setError('加载失败，请检查网络后重试')
@@ -36,11 +37,26 @@ export default function Topic () {
 
   useEffect(() => { load() }, [load])
 
+  const onRefresh = async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    try {
+      await load(true)
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
   return (
     <View className='tp-page'>
       <View className='tp-hero'>
         <Text className='tp-hero-tag'>#{tag || '话题'}</Text>
-        <Text className='tp-hero-sub'>{loading ? '…' : posts.length + ' 条动态'}</Text>
+        <View className='tp-hero-right'>
+          <Text className='tp-hero-sub'>{loading ? '…' : posts.length + ' 条动态'}</Text>
+          <View className={'tp-refresh' + (refreshing ? ' spinning' : '')} onClick={onRefresh}>
+            <Text className='tp-refresh-icon'>⟳</Text>
+          </View>
+        </View>
       </View>
 
       {loading && <SkeletonList rows={3} />}

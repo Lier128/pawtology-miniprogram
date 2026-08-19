@@ -26,18 +26,19 @@ export default function Circle () {
   const [showInvite, setShowInvite] = useState(false)
   const [showLeave, setShowLeave] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const [showEditor, setShowEditor] = useState(false)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force) => {
     setError('')
     try {
-      const list = await getMyCircles()
+      const list = await getMyCircles(force)
       const c = (list || []).find((x) => x.id === circleId)
       if (c) {
         setCircle(c)
         setInviteCode(c.invite_code || '')
       }
-      const listPosts = await getCirclePosts(circleId)
+      const listPosts = await getCirclePosts(circleId, force)
       setPosts(Array.isArray(listPosts) ? listPosts : [])
     } catch (e) {
       setError(((e && e.message) || '加载失败，请检查网络后重试').slice(0, 80))
@@ -45,6 +46,16 @@ export default function Circle () {
       setLoading(false)
     }
   }, [circleId])
+
+  const onRefresh = async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    try {
+      await load(true)
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   useEffect(() => {
     const boot = async () => {
@@ -105,7 +116,12 @@ export default function Circle () {
 
       <View className='ci-list-head'>
         <Text className='ci-section-title'>圈内动态</Text>
-        <Text className='ci-list-count'>{posts.length} 条</Text>
+        <View className='ci-head-right'>
+          <Text className='ci-list-count'>{posts.length} 条</Text>
+          <View className={'ci-refresh' + (refreshing ? ' spinning' : '')} onClick={onRefresh}>
+            <Text className='ci-refresh-icon'>⟳</Text>
+          </View>
+        </View>
       </View>
 
       {loading && <SkeletonList rows={3} />}
