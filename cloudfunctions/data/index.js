@@ -35,6 +35,25 @@ async function firstRow (res) {
   return Array.isArray(res) ? res[0] : res
 }
 
+// 昵称会展示在动态/评论作者栏，纳入内容安全检测（scene=1 资料）
+async function checkNickname (openid, nickname) {
+  try {
+    const res = await cloud.openapi.security.msgSecCheck({
+      openid,
+      scene: 1,
+      version: 2,
+      content: nickname
+    })
+    const errCode = res.errCode || res.errcode || 0
+    console.log('[data] msgSecCheck nickname errCode=' + errCode)
+    return { errCode, errMsg: res.errMsg || res.errmsg || '' }
+  } catch (e) {
+    const ec = (e && (e.errCode || e.errcode)) || -1
+    console.log('[data] msgSecCheck nickname error errCode=' + ec + ' msg=' + ((e && (e.errMsg || e.message)) || ''))
+    return { errCode: ec, errMsg: (e && (e.errMsg || e.errmsg || e.message)) || '' }
+  }
+}
+
 exports.main = async (event = {}) => {
   const { OPENID } = cloud.getWXContext()
   const op = event.op
@@ -98,11 +117,21 @@ exports.main = async (event = {}) => {
         }))
         break
       case 'updateProfile':
-        data = await firstRow(await supabase('/rest/v1/wx_users?id=eq.' + userId, {
-          method: 'PATCH',
-          headers: { Prefer: 'return=representation' },
-          body: event.input || {}
-        }))
+        {
+          const input = event.input || {}
+          if (typeof input.nickname === 'string' && input.nickname.trim()) {
+            const nr = await checkNickname(OPENID, input.nickname.trim().slice(0, 30))
+            if (nr.errCode === 87014) {
+              return { ok: false, error: '昵称包含敏感信息，请修改后重试', detail: nr.errMsg }
+            }
+            // 接口异常不阻断资料更新，避免登录/改名流程被误伤
+          }
+          data = await firstRow(await supabase('/rest/v1/wx_users?id=eq.' + userId, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=representation' },
+            body: input
+          }))
+        }
         break
       case 'getReminders':
         data = await supabase('/rest/v1/reminders?select=*&pet_id=eq.' + event.petId + '&user_id=eq.' + userId + '&order=last_date.asc')

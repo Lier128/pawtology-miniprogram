@@ -44,9 +44,13 @@ async function checkText (openid, content, scene = SCENE_FORUM) {
       version: 2,
       content
     })
-    return { errCode: res.errCode || res.errcode || 0, errMsg: res.errMsg || res.errmsg || '' }
+    const errCode = res.errCode || res.errcode || 0
+    console.log('[content-check] msgSecCheck scene=' + scene + ' len=' + content.length + ' errCode=' + errCode)
+    return { errCode, errMsg: res.errMsg || res.errmsg || '' }
   } catch (e) {
-    return { errCode: (e && (e.errCode || e.errcode)) || -1, errMsg: (e && (e.errMsg || e.errmsg || e.message)) || '' }
+    const ec = (e && (e.errCode || e.errcode)) || -1
+    console.log('[content-check] msgSecCheck error scene=' + scene + ' errCode=' + ec + ' msg=' + ((e && (e.errMsg || e.message)) || ''))
+    return { errCode: ec, errMsg: (e && (e.errMsg || e.errmsg || e.message)) || '' }
   }
 }
 
@@ -302,6 +306,11 @@ exports.main = async (event = {}) => {
       case 'createCircle': {
         const name = String(event.name || '').trim().slice(0, 20)
         if (!name) return { ok: false, error: '圈子名称不能为空' }
+        // 圈子名称会展示给其他成员，纳入内容安全检测（接口异常不阻断，仅违规拒绝）
+        const nameRes = await checkText(OPENID, name, 3)
+        if (nameRes.errCode === 87014) {
+          return { ok: false, code: 87014, error: '圈子名称包含敏感信息，请修改后重试', detail: nameRes.errMsg }
+        }
         const user = await getUser(OPENID)
         const myCount = await supabase('/rest/v1/circle_members?select=id&user_id=eq.' + user.id)
         if (Array.isArray(myCount) && myCount.length >= MAX_CIRCLES_PER_USER) {
