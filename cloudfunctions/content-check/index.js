@@ -304,6 +304,15 @@ exports.main = async (event = {}) => {
         const mediaUrl = String(event.mediaUrl || '').trim()
         if (!/^https?:\/\//.test(mediaUrl)) return { ok: false, error: '图片地址不合法' }
         const r = await checkImage(mediaUrl)
+        // 微信判"正常"后，再跑视觉策略复核，与真实发布链路保持一致
+        if (r.errCode === 0) {
+          const policy = await checkImagePolicy(mediaUrl)
+          console.log('[content-check] demo image policy block=' + policy.nsfw + ' cat=' + (policy.category || '') + ' err=' + policy.error)
+          if (policy.nsfw) {
+            const cat = policy.category ? '（' + policy.category + '）' : ''
+            return { ok: false, code: -3, error: '图片涉及' + cat + '违规内容，禁止发布', detail: policy.error || '' }
+          }
+        }
         return { ok: r.errCode === 0, code: r.errCode, error: r.errCode === 0 ? '' : '图片检测未通过', detail: r.errMsg }
       }
       case 'createPost': {
