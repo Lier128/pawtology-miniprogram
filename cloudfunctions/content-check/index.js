@@ -7,6 +7,8 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 // 场景枚举：1 资料 / 2 评论 / 3 论坛 / 4 社交日志
 const SCENE_FORUM = 3
 const CONTENT_MAX = 500
+// imgSecCheck 同步接口限制：图片 ≤1MB
+const MAX_SYNC_IMG_BYTES = 1024 * 1024
 // 圈子风控
 const MAX_CIRCLES_PER_USER = 10
 const MAX_MEMBERS_PER_CIRCLE = 50
@@ -35,24 +37,67 @@ async function supabase (path, options = {}) {
 
 // 文本内容安全检测（2.0，scene：1 资料 / 2 评论 / 3 论坛 / 4 社交日志）
 async function checkText (openid, content, scene = SCENE_FORUM) {
-  const res = await cloud.openapi.security.msgSecCheck({
-    openid,
-    scene,
-    version: 2,
-    content
-  })
-  return { errCode: res.errCode || res.errcode || 0, errMsg: res.errMsg || res.errmsg || '' }
+  try {
+    const res = await cloud.openapi.security.msgSecCheck({
+      openid,
+      scene,
+      version: 2,
+      content
+    })
+    return { errCode: res.errCode || res.errcode || 0, errMsg: res.errMsg || res.errmsg || '' }
+  } catch (e) {
+    return { errCode: (e && (e.errCode || e.errcode)) || -1, errMsg: (e && (e.errMsg || e.errmsg || e.message)) || '' }
+  }
 }
 
-// 图片内容安全检测（2.0，media_url 需为公网可访问 URL）
-async function checkImage (openid, mediaUrl) {
-  const res = await cloud.openapi.security.imgSecCheck({
-    openid,
-    scene: SCENE_FORUM,
-    version: 2,
-    media_url: mediaUrl
+function guessImageContentType (mediaUrl, buf) {
+  const lower = String(mediaUrl || '').toLowerCase()
+  if (lower.includes('.png') || (buf[0] === 0x89 && buf[1] === 0x50)) return 'image/png'
+  if (lower.includes('.gif') || (buf[0] === 0x47 && buf[1] === 0x49)) return 'image/gif'
+  if (lower.includes('.webp')) return 'image/webp'
+  return 'image/jpeg'
+}
+
+async function downloadImage (mediaUrl) {
+  const res = await fetch(mediaUrl, {
+    redirect: 'follow',
+    signal: AbortSignal.timeout(8000)
   })
-  return { errCode: res.errCode || res.errcode || 0, errMsg: res.errMsg || res.errmsg || '' }
+  if (!res.ok) throw new Error('图片下载失败 HTTP ' + res.status)
+  const headerType = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+  const buf = Buffer.from(await res.arrayBuffer())
+  return { buf, contentType: /^image\//.test(headerType) ? headerType : guessImageContentType(mediaUrl, buf) }
+}
+
+// 图片内容安全检测：优先同步 imgSecCheck（v1 二进制，≤1MB，即时返回结果）；
+// 图片过大或同步接口异常时回退到官方现行异步接口 mediaCheckAsync（提交即视为通过，结果由微信异步推送）
+async function checkImage (openid, mediaUrl) {
+  try {
+    const { buf, contentType } = await downloadImage(mediaUrl)
+    if (buf.length > 0 && buf.length <= MAX_SYNC_IMG_BYTES) {
+      const res = await cloud.openapi.security.imgSecCheck({
+        media: { contentType, value: buf }
+      })
+      return { errCode: res.errCode || res.errcode || 0, errMsg: res.errMsg || res.errmsg || '' }
+    }
+  } catch (e) {
+    // 87014 = 内容违规，同步接口明确判定，直接拒绝不回退
+    const ec = (e && (e.errCode || e.errcode)) || 0
+    if (ec === 87014) return { errCode: 87014, errMsg: 'risky content' }
+    // 其余异常（格式/尺寸/下载失败/接口波动）走异步兜底
+  }
+  try {
+    const res = await cloud.openapi.security.mediaCheckAsync({
+      media_url: mediaUrl,
+      media_type: 2,
+      version: 2,
+      openid,
+      scene: SCENE_FORUM
+    })
+    return { errCode: res.errCode || res.errcode || 0, errMsg: res.errMsg || res.errmsg || '' }
+  } catch (e) {
+    return { errCode: (e && (e.errCode || e.errcode)) || -1, errMsg: (e && (e.errMsg || e.errmsg || e.message)) || '' }
+  }
 }
 
 async function getUser (openid) {
@@ -131,7 +176,10 @@ exports.main = async (event = {}) => {
         if (!content) return { ok: false, error: '内容不能为空' }
         const textRes = await checkText(OPENID, content)
         if (textRes.errCode !== 0) {
-          return { ok: false, code: textRes.errCode, error: '内容包含敏感信息，请修改后重试', detail: textRes.errMsg }
+          const msg = textRes.errCode === 87014
+            ? '内容包含敏感信息，请修改后重试'
+            : '内容检测失败(' + textRes.errCode + ')，请稍后再试'
+          return { ok: false, code: textRes.errCode, error: msg, detail: textRes.errMsg }
         }
         let imageUrl = String(event.imageUrl || '').trim()
         if (imageUrl && !/^https?:\/\//.test(imageUrl)) {
