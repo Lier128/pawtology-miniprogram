@@ -173,6 +173,9 @@ export default function Profile () {
         <View className='mh-menu-item' onClick={() => Taro.navigateTo({ url: '/pages/about/index' })}>
           <Text className='ico peach'>🐾</Text><Text className='txt'>关于 Pawtology</Text><Text className='arrow'>›</Text>
         </View>
+        <View className='mh-menu-item' onClick={() => Taro.navigateTo({ url: '/pages/secdemo/index' })}>
+          <Text className='ico mint'>🛡️</Text><Text className='txt'>内容安全自检</Text><Text className='arrow'>›</Text>
+        </View>
         {!guest && (
           <View className='mh-menu-item danger' onClick={() => setShowLogout(true)}>
             <Text className='ico red'>⏻</Text><Text className='txt'>退出登录</Text>

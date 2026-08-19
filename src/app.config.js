@@ -14,7 +14,8 @@ export default {
     'pages/milestones/index',
     'pages/profile/index',
     'pages/about/index',
-    'pages/legal/index'
+    'pages/legal/index',
+    'pages/secdemo/index'
   ],
   __usePrivacyCheck__: true,
   window: {

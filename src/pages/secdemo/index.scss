@@ -1,0 +1,77 @@
+.sd-page {
+  min-height: 100vh;
+  background: #F7FBFB;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.sd-tip {
+  display: block;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #6E9B9B;
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 10px rgba(18, 86, 86, 0.06);
+}
+
+.sd-card {
+  background: #FFFFFF;
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
+}
+
+.sd-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: #125656;
+  margin-bottom: 10px;
+}
+
+.sd-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #F4FAFA;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #234B4B;
+  min-height: 44px;
+}
+
+.sd-btn {
+  margin-top: 12px;
+  background: linear-gradient(135deg, #125656 0%, #187373 100%);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.sd-result {
+  background: #0E2B2B;
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.sd-result-title {
+  display: block;
+  color: #9FD8D0;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.sd-result-json {
+  display: block;
+  color: #D8F3EF;
+  font-size: 13px;
+  line-height: 1.7;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
