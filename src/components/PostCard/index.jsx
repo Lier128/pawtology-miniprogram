@@ -45,7 +45,8 @@ export default function PostCard ({ post, goTag = () => {}, onDeleted = () => {}
   const [sending, setSending] = useState(false)
   const [imgRatio, setImgRatio] = useState(0)
 
-  const isMine = !!(post.user_id && currentUserId() && post.user_id === currentUserId())
+  // 优先用服务端判定（isMine），本地 user_id 作兜底
+  const isMine = post.isMine === true || !!(post.user_id && currentUserId() && post.user_id === currentUserId())
 
   useEffect(() => {
     setLiked(!!post.isLiked)

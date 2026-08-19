@@ -76,19 +76,40 @@ async function checkImage (mediaUrl) {
     const { buf, contentType } = await downloadImage(mediaUrl)
     if (buf.length === 0 || buf.length > MAX_SYNC_IMG_BYTES) {
       console.log('[content-check] imgSecCheck skipped size=' + buf.length)
-      return { errCode: -2, errMsg: '图片大小超过 1MB 限制，无法完成安全检测' }
+      return { errCode: -2, errMsg: '图片大小超过 1MB 限制，无法完成安全检测', buf: null, contentType: '' }
     }
     const res = await cloud.openapi.security.imgSecCheck({
       media: { contentType, value: buf }
     })
     const errCode = res.errCode || res.errcode || 0
     console.log('[content-check] imgSecCheck done errCode=' + errCode)
-    return { errCode, errMsg: res.errMsg || res.errmsg || '' }
+    return { errCode, errMsg: res.errMsg || res.errmsg || '', buf, contentType }
   } catch (e) {
     const ec = (e && (e.errCode || e.errcode)) || 0
     console.log('[content-check] imgSecCheck error errCode=' + ec + ' msg=' + ((e && (e.errMsg || e.message)) || ''))
-    return { errCode: ec, errMsg: (e && (e.errMsg || e.errmsg || e.message)) || '' }
+    return { errCode: ec, errMsg: (e && (e.errMsg || e.errmsg || e.message)) || '', buf: null, contentType: '' }
   }
+}
+
+// 服务端将图片转存到 Supabase 公共桶，返回永久公网 URL（替代会过期的云存储临时 URL）
+async function uploadPostImage (buf, contentType) {
+  const ext = contentType === 'image/png' ? 'png' : contentType === 'image/gif' ? 'gif' : 'jpg'
+  const path = 'posts/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext
+  const res = await fetch(SUPABASE_URL + '/storage/v1/object/pet-images/' + path, {
+    method: 'POST',
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: 'Bearer ' + SERVICE_KEY,
+      'Content-Type': contentType,
+      'x-upsert': 'true'
+    },
+    body: buf
+  })
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '')
+    throw new Error('图片转存失败 HTTP ' + res.status + ' ' + detail.slice(0, 120))
+  }
+  return SUPABASE_URL + '/storage/v1/object/public/pet-images/' + path
 }
 
 async function getUser (openid) {
@@ -143,13 +164,13 @@ async function isCircleMember (circleId, userId) {
   return Array.isArray(rows) && rows.length > 0
 }
 
-// 为帖子附上当前用户是否已点赞
+// 为帖子附上当前用户是否已点赞 / 是否本人发布（isMine 由服务端判定，不依赖客户端本地存储）
 async function attachLiked (posts, userId) {
   const list = Array.isArray(posts) ? posts : []
   if (list.length === 0) return list
   const rows = await supabase('/rest/v1/post_likes?select=post_id&user_id=eq.' + userId)
   const liked = new Set((Array.isArray(rows) ? rows : []).map((r) => r.post_id))
-  return list.map((p) => ({ ...p, isLiked: liked.has(p.id) }))
+  return list.map((p) => ({ ...p, isLiked: liked.has(p.id), isMine: p.user_id === userId }))
 }
 
 // 解析正文中的 #话题#（1-20 字符，最多 5 个，去重）
@@ -206,6 +227,12 @@ exports.main = async (event = {}) => {
                 ? '图片无法完成安全检测（需小于 1MB 且边长不超过 750x1334），请压缩后重试'
                 : '图片检测失败(' + imgRes.errCode + ')，请稍后再试'
             return { ok: false, code: imgRes.errCode, error: msg, detail: imgRes.errMsg }
+          }
+          // 转存到 Supabase 公共桶，入库永久 URL（云存储临时 URL 十几分钟即过期）
+          try {
+            imageUrl = await uploadPostImage(imgRes.buf, imgRes.contentType)
+          } catch (e) {
+            return { ok: false, error: '图片存储失败，请稍后再试', detail: e.message || '' }
           }
         }
         const user = await getUser(OPENID)
