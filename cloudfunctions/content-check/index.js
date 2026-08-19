@@ -200,6 +200,17 @@ async function getUser (openid) {
   return { id: FIXED_USER_ID, nickname: '毛孩子家长', avatar_url: '' }
 }
 
+// 云端测试环境不注入 OPENID 时，回退到最近登录的真实用户 openid
+// （仅用于 checkText/checkImage 演示接口；正式发布/评论路径仍强制要求真实 OPENID）
+async function resolveTestOpenid (eventOpenid) {
+  if (eventOpenid) return String(eventOpenid).trim()
+  try {
+    const rows = await supabase('/rest/v1/wx_users?select=openid&order=last_login_at.desc&limit=1')
+    if (Array.isArray(rows) && rows[0] && rows[0].openid) return rows[0].openid
+  } catch (e) {}
+  return ''
+}
+
 // 读取时用 wx_users 当前资料覆盖发布时的昵称/头像快照，资料改名后历史动态同步更新
 async function attachAuthors (items) {
   const list = Array.isArray(items) ? items : []
@@ -280,7 +291,9 @@ exports.main = async (event = {}) => {
       case 'checkText': {
         const content = String(event.content || '').trim()
         if (!content) return { ok: false, error: '文本不能为空' }
-        const r = await checkText(OPENID, content)
+        const oid = OPENID || (await resolveTestOpenid(event.openid))
+        if (!oid) return { ok: false, error: '参数不完整：缺少 openid' }
+        const r = await checkText(oid, content)
         return { ok: r.errCode === 0, code: r.errCode, error: r.errCode === 0 ? '' : '文本检测未通过', detail: r.errMsg }
       }
       case 'checkImage': {
