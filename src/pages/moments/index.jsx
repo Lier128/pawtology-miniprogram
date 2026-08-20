@@ -100,86 +100,88 @@ export default function Moments () {
   }
 
   return (
-    <ScrollView
-      className='mm-scroll'
-      scrollY
-      showScrollbar={false}
-      refresherEnabled
-      refresherTriggered={refreshing}
-      onRefresherRefresh={onRefresh}
-      refresherBackground='#F7FBFB'
-    >
-      <View className='mm-page'>
-        <View className='mm-top'>
-          <View className='mm-title'>
-            <Text className='mm-title-main'>我的萌小圈</Text>
-            <Text className='mm-title-sub'>{circles.length} 个圈子 · 圈内动态仅成员可见</Text>
+    <View className='mm-root'>
+      <ScrollView
+        className='mm-scroll'
+        scrollY
+        showScrollbar={false}
+        refresherEnabled
+        refresherTriggered={refreshing}
+        onRefresherRefresh={onRefresh}
+        refresherBackground='#F7FBFB'
+      >
+        <View className='mm-page'>
+          <View className='mm-top'>
+            <View className='mm-title'>
+              <Text className='mm-title-main'>我的萌小圈</Text>
+              <Text className='mm-title-sub'>{circles.length} 个圈子 · 圈内动态仅成员可见</Text>
+            </View>
+            <View className={'mm-refresh' + (refreshing ? ' spinning' : '')} onClick={onRefresh}>
+              <Text className='mm-refresh-icon'>⟳</Text>
+            </View>
           </View>
-          <View className={'mm-refresh' + (refreshing ? ' spinning' : '')} onClick={onRefresh}>
-            <Text className='mm-refresh-icon'>⟳</Text>
-          </View>
+
+          {loading && <SkeletonList rows={2} avatar={false} />}
+          {error && <View className='mm-tip'>{error}</View>}
+
+          {!loading && !error && circles.length === 0 && (
+            <View className='mm-empty'>
+              <Text className='mm-empty-paw'>🐾</Text>
+              <Text className='mm-empty-title'>还没有加入萌小圈</Text>
+              <Text className='mm-empty-desc'>创建一个小圈，邀请熟人一起分享毛孩子日常</Text>
+              <View className='mm-circle-actions'>
+                <Button className='mm-btn-primary' disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 创建圈子</Button>
+                <Button className='mm-btn-ghost' disabled={busy} onClick={onJoinCircle}>输入邀请码加入</Button>
+              </View>
+            </View>
+          )}
+
+          {circles.map((c) => (
+            <View key={c.id} className='mm-circle-card' onClick={() => goCircle(c)}>
+              <View className='mm-circle-avatar'>🐾</View>
+              <View className='mm-circle-main'>
+                <Text className='mm-circle-name'>{c.name}</Text>
+                <Text className='mm-circle-sub'>{c.member_count} 位成员 · 圈内动态只有成员可见</Text>
+              </View>
+              <Text className='mm-circle-arrow'>›</Text>
+            </View>
+          ))}
+
+          {!loading && !error && circles.length > 0 && (
+            <View className='mm-circle-actions-row'>
+              <Button className='mm-btn-ghost' disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 再建一个</Button>
+              <Button className='mm-btn-ghost' disabled={busy} onClick={onJoinCircle}>邀请码加入</Button>
+            </View>
+          )}
         </View>
+      </ScrollView>
 
-        {loading && <SkeletonList rows={2} avatar={false} />}
-        {error && <View className='mm-tip'>{error}</View>}
-
-        {!loading && !error && circles.length === 0 && (
-          <View className='mm-empty'>
-            <Text className='mm-empty-paw'>🐾</Text>
-            <Text className='mm-empty-title'>还没有加入萌小圈</Text>
-            <Text className='mm-empty-desc'>创建一个小圈，邀请熟人一起分享毛孩子日常</Text>
-            <View className='mm-circle-actions'>
-              <Button className='mm-btn-primary' disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 创建圈子</Button>
-              <Button className='mm-btn-ghost' disabled={busy} onClick={onJoinCircle}>输入邀请码加入</Button>
-            </View>
-          </View>
-        )}
-
-        {circles.map((c) => (
-          <View key={c.id} className='mm-circle-card' onClick={() => goCircle(c)}>
-            <View className='mm-circle-avatar'>🐾</View>
-            <View className='mm-circle-main'>
-              <Text className='mm-circle-name'>{c.name}</Text>
-              <Text className='mm-circle-sub'>{c.member_count} 位成员 · 圈内动态只有成员可见</Text>
-            </View>
-            <Text className='mm-circle-arrow'>›</Text>
-          </View>
-        ))}
-
-        {!loading && !error && circles.length > 0 && (
-          <View className='mm-circle-actions-row'>
-            <Button className='mm-btn-ghost' disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 再建一个</Button>
-            <Button className='mm-btn-ghost' disabled={busy} onClick={onJoinCircle}>邀请码加入</Button>
-          </View>
-        )}
-
-        <BrandModal
-          visible={showCreate}
-          icon='🏡'
-          title='创建萌小圈'
-          content='创建后你会得到 6 位邀请码，朋友输入即可加入'
-          editable
-          placeholderText='给圈子起个名字（20字以内）'
-          maxlength={20}
-          confirmText='创建'
-          loading={busy}
-          onConfirm={doCreate}
-          onCancel={() => setShowCreate(false)}
-        />
-        <BrandModal
-          visible={showJoin}
-          icon='🔑'
-          title='加入萌小圈'
-          content='输入圈主分享给你的 6 位邀请码'
-          editable
-          placeholderText='例如：A7K2P9'
-          maxlength={6}
-          confirmText='加入'
-          loading={busy}
-          onConfirm={doJoin}
-          onCancel={() => setShowJoin(false)}
-        />
-      </View>
-    </ScrollView>
+      <BrandModal
+        visible={showCreate}
+        icon='🏡'
+        title='创建萌小圈'
+        content='创建后你会得到 6 位邀请码，朋友输入即可加入'
+        editable
+        placeholderText='给圈子起个名字（20字以内）'
+        maxlength={20}
+        confirmText='创建'
+        loading={busy}
+        onConfirm={doCreate}
+        onCancel={() => setShowCreate(false)}
+      />
+      <BrandModal
+        visible={showJoin}
+        icon='🔑'
+        title='加入萌小圈'
+        content='输入圈主分享给你的 6 位邀请码'
+        editable
+        placeholderText='例如：A7K2P9'
+        maxlength={6}
+        confirmText='加入'
+        loading={busy}
+        onConfirm={doJoin}
+        onCancel={() => setShowJoin(false)}
+      />
+    </View>
   )
 }

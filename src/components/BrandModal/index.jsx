@@ -36,9 +36,13 @@ export default function BrandModal ({
             className='bm-input'
             value={value}
             placeholder={placeholderText}
+            placeholderStyle='color:#9ABBBB'
             maxlength={maxlength}
             focus
+            cursorSpacing={30}
+            confirmType='done'
             onInput={(e) => setValue(e.detail.value)}
+            onConfirm={() => onConfirm && onConfirm(value)}
           />
         )}
         <View className='bm-btns'>
