@@ -357,7 +357,11 @@ exports.main = async (event = {}) => {
         }
         const user = await getUser(OPENID)
         const circleId = String(event.circleId || '').trim() || null
-        if (circleId && !(await isCircleMember(circleId, user.id))) {
+        if (!circleId) {
+          // 公共动态已下线：仅支持在萌小圈（邀请制圈子）内发布
+          return { ok: false, error: '仅支持在萌小圈内发布动态' }
+        }
+        if (!(await isCircleMember(circleId, user.id))) {
           return { ok: false, error: '你还不是该圈子成员，无法发布' }
         }
         const tags = extractTags(content)

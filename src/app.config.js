@@ -9,7 +9,6 @@ export default {
     'pages/foods/index',
     'pages/moments/index',
     'pages/circle/index',
-    'pages/topic/index',
     'pages/comments/index',
     'pages/milestones/index',
     'pages/profile/index',

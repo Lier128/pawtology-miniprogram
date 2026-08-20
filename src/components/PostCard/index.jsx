@@ -23,20 +23,17 @@ const timeText = (iso) => {
 
 const EMOJIS = ['🐶', '🐱', '🐰', '🦜', '🐹', '🐢']
 
-const renderContent = (content, goTag) => {
+const renderContent = (content) => {
   const parts = String(content || '').split(/(#[^#\s]{1,20}#)/g)
   return parts.map((part, i) => {
     if (/^#[^#\s]{1,20}#$/.test(part)) {
-      const tag = part.slice(1, -1)
-      return (
-        <Text key={i} className='pc-hash' onClick={(e) => { e.stopPropagation(); goTag(tag) }}>{part}</Text>
-      )
+      return <Text key={i} className='pc-hash'>{part}</Text>
     }
     return <Text key={i}>{part}</Text>
   })
 }
 
-export default function PostCard ({ post, goTag = () => {}, onDeleted = () => {} }) {
+export default function PostCard ({ post, onDeleted = () => {} }) {
   const [liked, setLiked] = useState(!!post.isLiked)
   const [likeCount, setLikeCount] = useState(post.like_count || 0)
   const [commentCount, setCommentCount] = useState(post.comment_count || 0)
@@ -153,7 +150,7 @@ export default function PostCard ({ post, goTag = () => {}, onDeleted = () => {}
           ? <View className='pc-del' onClick={onDelete}>删除</View>
           : <View className='pc-report' onClick={onReport}>举报</View>}
       </View>
-      {post.content && <Text className='pc-content'>{renderContent(post.content, goTag)}</Text>}
+      {post.content && <Text className='pc-content'>{renderContent(post.content)}</Text>}
       {post.image_url && (
         imgRatio > 0 && imgRatio < 0.7 ? (
           <View className='pc-img-cap'>

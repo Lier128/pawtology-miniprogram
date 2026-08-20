@@ -1,3 +1,3 @@
 export default {
-  navigationBarTitleText: '宠物动态'
+  navigationBarTitleText: '萌小圈'
 }

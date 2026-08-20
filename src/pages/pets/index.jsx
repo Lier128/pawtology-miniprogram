@@ -350,7 +350,7 @@ export default function PetList () {
               <View className='mh-quick peach' onClick={goMoments}>
                 <Text className='tile'>💬</Text>
                 <View className='mh-quick-txt'>
-                  <Text className='name'>宠物动态</Text>
+                  <Text className='name'>萌小圈</Text>
                   <Text className='desc'>分享毛孩子日常</Text>
                 </View>
               </View>
