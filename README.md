@@ -25,7 +25,9 @@
   <img src="https://img.shields.io/badge/version-1.1.0-E8722A" alt="version" />
 </p>
 
-> ⚠️ **后端服务状态（2026-11-27）**：Supabase 项目域名已返回 NXDOMAIN（项目处于「暂停 / 删除」状态），线上数据接口不可用。前端代码可正常编译（`npm run build:weapp` 已验证通过）。恢复步骤见 **[docs/恢复方案.md](docs/恢复方案.md)**。
+> ✅ **后端服务状态（2026-11-30 已恢复）**：旧 Supabase 账号不可用，已用新账号在**新加坡区新建项目** `kvavcqttfbfmnhqijjoq`，库结构、118 条食物数据、6 个云函数均已重建并实测通过；客户端配置与云函数环境变量已切换。恢复过程记录见 **[docs/恢复方案.md](docs/恢复方案.md)**。
+>
+> ⚠️ 注意：微信云开发环境 `cloudbase-d8gvo1neqa0a6201f` 的**到期时间为 2026-12-10**，需在此前续费。
 
 ---
 
@@ -210,16 +212,18 @@ tcb fn deploy wxacode        -e <云环境ID> --force
 
 | 顺序 | 文件 | 内容 |
 | --- | --- | --- |
-| 1 | `wx-users.sql` | `wx_users` 表 + RLS 默认拒绝客户端直连 |
-| 2 | `foods-2026-08-17.sql` | 食物库扩充数据（17 条，含主粮/加工肉/零食） |
+| 1 | `000-base-schema.sql` | 基础表 `foods` / `pets` / `history` + RLS 策略 + 游客授权 |
+| 2 | `wx-users.sql` | `wx_users` 表 + RLS 默认拒绝客户端直连 |
 | 3 | `posts-2026-08-18.sql` | 动态表 `posts` + 匿名读策略 |
 | 4 | `circles-2026-08-18.sql` | 圈子 / 成员 / 加入日志，`posts.circle_id` 与圈内 RLS |
 | 5 | `tags-reminders-2026-08-18.sql` | `posts.tags` + `reminders` 表 |
 | 6 | `likes-comments-2026-08-19.sql` | 点赞 / 评论表与计数列 |
 | 7 | `milestones-2026-08-19.sql` | 宠物大事时间线 |
 | 8 | `reports-2026-08-19.sql` | 举报表 + `posts.report_count` |
+| 9 | `001-foods-seed.sql` | 食物库初始数据（118 条，含 18 项核心黑名单标记） |
+| 10 | `002-grants.sql` | 为 anon / authenticated / service_role 补齐表权限（新项目必需） |
 
-> ⚠️ `pets` / `foods` / `history` 三张基础表**没有建表脚本入库**（最初在 Supabase 控制台手工创建）。重建空库时需要补一份基础 schema，见 [docs/恢复方案.md](docs/恢复方案.md)。
+> 已实测：从空库按上述顺序执行后，游客可直连读写自己的档案，云函数可读写全部表（service_role）。
 
 ---
 
@@ -252,8 +256,12 @@ tcb fn deploy wxacode        -e <云环境ID> --force
 
 **已知问题 / 待办**：
 
-- [ ] **Supabase 项目暂停或删除**，线上数据接口不可用（详见 [docs/恢复方案.md](docs/恢复方案.md)）
-- [ ] 微信云开发环境需重新登录 `tcb` 并确认云函数在线
+- [x] ~~Supabase 项目不可用~~ → 已迁移到新项目 `kvavcqttfbfmnhqijjoq` 并验证
+- [x] ~~云函数需重新部署~~ → 6 个云函数已用新配置重部署，check 函数实测通过
+- [ ] **小程序需要重新上传并发布新版本**：`src/config/env.js` 是打包进客户端的，旧线上版本仍指向旧库（游客模式会失败）
+- [ ] **微信云开发环境 2026-12-10 到期**，需续费
+- [ ] 旧数据（用户/宠物/记录/动态）未迁移，新库从空数据开始
+- [ ] GitHub 旧账号已弃用，需新建仓库（本地历史完整）
 - [ ] 提审材料：备案、服务类目、真机验收（见 `docs/提审材料.md`）
 - [ ] `src/pages/topic/` 为已下线功能的遗留页面
 - [ ] README 截图为早期版本
