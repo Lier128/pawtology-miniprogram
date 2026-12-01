@@ -45,7 +45,7 @@ export default function Legal () {
           <Text className='legal-body'>{s.body}</Text>
         </View>
       ))}
-      <View className='legal-foot'>Pawtology · 给毛孩子的每顿饭把关</View>
+      <View className='legal-foot'>它食日记 · 给毛孩子的每顿饭把关</View>
     </View>
   )
 }

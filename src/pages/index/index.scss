@@ -53,16 +53,32 @@
   font-weight: 700;
 }
 
-.jump-tip {
+.jump-wrap {
   margin-top: 44rpx;
-  font-size: 28rpx;
-  color: #7aa898;
-  letter-spacing: 2rpx;
   animation-name: fadeUp;
   animation-duration: 0.9s;
   animation-delay: 0.3s;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   animation-fill-mode: both;
+}
+
+/* 可点的跳过胶囊：点一下立刻进主页 */
+.jump-tip {
+  padding: 14rpx 36rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.72);
+  border: 2rpx solid #cbe4da;
+  box-shadow: 0 8rpx 24rpx rgba(76, 133, 116, 0.12);
+  font-size: 28rpx;
+  color: #4d8574;
+  letter-spacing: 2rpx;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.jump-tip-hover,
+.jump-tip:active {
+  transform: scale(0.95);
+  background: rgba(255, 255, 255, 0.96);
 }
 
 .footer-line {

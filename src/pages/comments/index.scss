@@ -1,6 +1,6 @@
 .cm-page {
   height: 100vh;
-  background: #F7FBFB;
+  background: var(--c-bg-page);
   display: flex;
   flex-direction: column;
 }
@@ -13,7 +13,7 @@
 }
 
 .cm-post {
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 22px;
   box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
   padding: 14px;
@@ -33,7 +33,7 @@
   text-align: center;
   font-size: 19px;
   border-radius: 50%;
-  background: #E9F8F8;
+  background: var(--c-brand-soft);
 }
 
 .cm-post-meta {
@@ -44,13 +44,13 @@
 .cm-post-name {
   font-size: 15px;
   font-weight: 700;
-  color: #125656;
+  color: var(--c-brand);
 }
 
 .cm-post-time {
   margin-top: 2px;
   font-size: 12px;
-  color: #9ABBBB;
+  color: var(--c-text-3);
 }
 
 .cm-post-content {
@@ -58,7 +58,7 @@
   margin-top: 10px;
   font-size: 14px;
   line-height: 1.7;
-  color: #234B4B;
+  color: var(--c-text-1);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -67,7 +67,7 @@
   width: 100%;
   margin-top: 10px;
   border-radius: 14px;
-  background: #F4FAFA;
+  background: var(--c-bg-page);
   display: block;
 }
 
@@ -76,7 +76,7 @@
   height: 900rpx;
   margin-top: 10px;
   border-radius: 14px;
-  background: #F4FAFA;
+  background: var(--c-bg-page);
   overflow: hidden;
 }
 
@@ -93,21 +93,21 @@
   gap: 4px;
   padding: 7px 16px;
   border-radius: 999px;
-  background: #F4FAFA;
-  color: #6E9B9B;
+  background: var(--c-bg-page);
+  color: var(--c-text-2);
   font-size: 13px;
   font-weight: 700;
 }
 
 .cm-like.liked {
-  background: #FFF0F0;
-  color: #D64545;
+  background: var(--c-danger-bg);
+  color: var(--c-danger);
 }
 
 .cm-title {
   font-size: 15px;
   font-weight: 800;
-  color: #125656;
+  color: var(--c-brand);
   margin: 4px 2px 10px;
 }
 
@@ -125,13 +125,13 @@
 .cm-empty-text {
   margin-top: 10px;
   font-size: 13px;
-  color: #9ABBBB;
+  color: var(--c-text-3);
 }
 
 .cm-item {
   display: flex;
   gap: 10px;
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 18px;
   padding: 12px;
   margin-bottom: 10px;
@@ -145,7 +145,7 @@
   text-align: center;
   font-size: 17px;
   border-radius: 50%;
-  background: #E9F8F8;
+  background: var(--c-brand-soft);
   flex-shrink: 0;
 }
 
@@ -157,14 +157,14 @@
 .cm-item-name {
   font-size: 13px;
   font-weight: 700;
-  color: #187373;
+  color: var(--c-brand-mid);
 }
 
 .cm-item-text {
   display: block;
   margin-top: 3px;
   font-size: 14px;
-  color: #3F6B6B;
+  color: var(--c-text-2);
   line-height: 1.6;
   word-break: break-all;
 }
@@ -173,7 +173,7 @@
   display: block;
   margin-top: 4px;
   font-size: 11px;
-  color: #9ABBBB;
+  color: var(--c-text-3);
 }
 
 .cm-bar {
@@ -181,24 +181,24 @@
   align-items: center;
   gap: 10px;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   box-shadow: 0 -6px 16px rgba(18, 86, 86, 0.06);
 }
 
 .cm-input {
   flex: 1;
-  background: #F4FAFA;
+  background: var(--c-bg-page);
   border-radius: 999px;
   padding: 10px 16px;
   font-size: 14px;
-  color: #234B4B;
+  color: var(--c-text-1);
 }
 
 .cm-send {
   padding: 10px 22px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #125656 0%, #187373 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-mid) 100%);
+  color: var(--c-bg-card);
   font-size: 14px;
   font-weight: 700;
 }

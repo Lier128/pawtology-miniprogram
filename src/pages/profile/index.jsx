@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { View, Text, Image, Input, Button } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro'
 import { getPets, getHistory, updateProfile } from '../../lib/api'
-import { getUser, setUser, clearUser, isGuest } from '../../lib/auth'
+import { getUser, setUser, clearUser, isGuest, ensureLogin } from '../../lib/auth'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
 import { FIXED_USER_ID } from '../../lib/constants'
 import { shareOf } from '../../lib/share'
@@ -127,6 +127,26 @@ export default function Profile () {
     Taro.reLaunch({ url: '/pages/pets/index' })
   }
 
+  // 游客主动登录 / 登录失败后重试：force 跳过「一次会话只试一次」，失败保持游客模式
+  const doGuestLogin = async () => {
+    const ok = await ensureLogin({ force: true })
+    if (ok) {
+      setUserState(getUser())
+      loadStats()
+      Taro.showToast({ title: '已登录，云端同步已开启', icon: 'none', duration: 2000 })
+    } else {
+      Taro.showToast({ title: '登录没成功，点这里再试一次', icon: 'none', duration: 2000 })
+    }
+  }
+
+  const onAccountSecurity = () => {
+    if (!isGuest()) {
+      Taro.showToast({ title: '已开启微信登录，数据已云端同步', icon: 'none' })
+      return
+    }
+    doGuestLogin()
+  }
+
   const guest = isGuest()
   const nicknameText = user && user.nickname ? user.nickname : '毛孩子家长'
 
@@ -139,7 +159,7 @@ export default function Profile () {
       </View>
 
       <View className='mh-hero'>
-        <View className='mh-avatar-wrap' onClick={pickAvatar}>
+        <View className='mh-avatar-wrap tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={pickAvatar}>
           {user && user.avatar ? (
             <Image className='mh-avatar' src={user.avatar} mode='aspectFill' />
           ) : (
@@ -149,41 +169,38 @@ export default function Profile () {
         </View>
         <View className='mh-name'>{nicknameText}</View>
         {guest ? (
-          <View className='mh-guest-chip'>👤 游客模式（本地数据）</View>
+          <View className='mh-guest-chip mh-guest-chip-btn tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={doGuestLogin}>当前为游客模式 · 点此微信登录同步数据 ›</View>
         ) : (
           <View className='mh-guest-chip ok'>✓ 微信登录已开启</View>
         )}
-        <View className='mh-edit-btn' onClick={openEdit}>✎ 编辑资料</View>
+        <View className='mh-edit-btn tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={openEdit}>✎ 编辑资料</View>
       </View>
 
       <View className='mh-stats'>
         <View className='mh-stat'><Text className='num'>{stats ? stats.pets : '–'}</Text><Text className='label'>只宝贝</Text></View>
         <View className='mh-stat'><Text className='num'>{stats ? stats.checks : '–'}</Text><Text className='label'>次安检</Text></View>
-        <View className='mh-stat'><Text className='num'>{stats ? stats.safe : '–'}</Text><Text className='label'>项安全</Text></View>
+        <View className='mh-stat'><Text className='num'>{stats ? stats.safe : '–'}</Text><Text className='label'>项可以吃</Text></View>
       </View>
 
       <View className='mh-card mh-menu'>
-        <View className='mh-menu-item' onClick={openEdit}>
+        <View className='mh-menu-item tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={openEdit}>
           <Text className='ico cream'>📝</Text><Text className='txt'>编辑资料</Text><Text className='arrow'>›</Text>
         </View>
-        <View className='mh-menu-item'>
+        <View className='mh-menu-item tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={onAccountSecurity}>
           <Text className='ico mint'>🔒</Text><Text className='txt'>账号与安全</Text>
           <Text className='sub'>{guest ? '游客模式' : '微信登录'}</Text><Text className='arrow'>›</Text>
         </View>
-        <View className='mh-menu-item' onClick={() => Taro.navigateTo({ url: '/pages/about/index' })}>
-          <Text className='ico peach'>🐾</Text><Text className='txt'>关于 Pawtology</Text><Text className='arrow'>›</Text>
-        </View>
-        <View className='mh-menu-item' onClick={() => Taro.navigateTo({ url: '/pages/secdemo/index' })}>
-          <Text className='ico mint'>🛡️</Text><Text className='txt'>内容安全自检</Text><Text className='arrow'>›</Text>
+        <View className='mh-menu-item tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={() => Taro.navigateTo({ url: '/pages/about/index' })}>
+          <Text className='ico peach'>🐾</Text><Text className='txt'>关于它食日记</Text><Text className='arrow'>›</Text>
         </View>
         {!guest && (
-          <View className='mh-menu-item danger' onClick={() => setShowLogout(true)}>
+          <View className='mh-menu-item danger tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={() => setShowLogout(true)}>
             <Text className='ico red'>⏻</Text><Text className='txt'>退出登录</Text>
           </View>
         )}
       </View>
 
-      <View className='mh-foot'>Pawtology · 给毛孩子的每顿饭把关</View>
+      <View className='mh-foot'>它食日记 · 给毛孩子的每顿饭把关</View>
 
       {editing && (
         <View className='mh-mask' onClick={() => setEditing(false)}>

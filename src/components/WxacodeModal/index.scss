@@ -10,7 +10,7 @@
 
 .wm-card {
   width: 300px;
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 24px;
   padding: 22px 20px 18px;
   box-shadow: 0 12px 32px rgba(18, 86, 86, 0.25);
@@ -22,7 +22,7 @@
 .wm-title {
   font-size: 16px;
   font-weight: 800;
-  color: #125656;
+  color: var(--c-brand);
 }
 
 .wm-loading {
@@ -37,15 +37,15 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 3px solid #E9F8F8;
-  border-top-color: #187373;
-  border-right-color: #E8722A;
+  border: 3px solid var(--c-brand-soft);
+  border-top-color: var(--c-brand-mid);
+  border-right-color: var(--c-accent);
   animation: wm-spin 0.9s linear infinite;
 }
 
 .wm-loading-text {
   font-size: 13px;
-  color: #8FB5B1;
+  color: var(--c-text-3);
 }
 
 @keyframes wm-spin {
@@ -62,7 +62,7 @@
 
 .wm-error-text {
   font-size: 13px;
-  color: #D64545;
+  color: var(--c-danger);
   text-align: center;
   line-height: 1.6;
 }
@@ -70,8 +70,8 @@
 .wm-retry {
   padding: 7px 26px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #F0813D, #E8722A);
-  color: #FFF;
+  background: var(--c-accent-grad);
+  color: var(--c-bg-card);
   font-size: 13px;
   font-weight: 700;
 }
@@ -91,7 +91,7 @@
 .wm-tip {
   margin-top: 8px;
   font-size: 12px;
-  color: #8FB5B1;
+  color: var(--c-text-3);
 }
 
 .wm-actions {
@@ -106,14 +106,14 @@
   height: 42px;
   line-height: 42px;
   border-radius: 999px;
-  background: #E9F8F8;
-  color: #125656;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
   font-size: 14px;
   font-weight: 700;
   text-align: center;
 }
 
 .wm-btn.primary {
-  background: linear-gradient(135deg, #F0813D, #E8722A);
-  color: #FFFFFF;
+  background: var(--c-accent-grad);
+  color: var(--c-bg-card);
 }

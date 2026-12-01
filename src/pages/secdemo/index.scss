@@ -1,6 +1,6 @@
 .sd-page {
   min-height: 100vh;
-  background: #F7FBFB;
+  background: var(--c-bg-page);
   padding: 16px;
   box-sizing: border-box;
 }
@@ -9,8 +9,8 @@
   display: block;
   font-size: 12px;
   line-height: 1.6;
-  color: #6E9B9B;
-  background: #FFFFFF;
+  color: var(--c-text-2);
+  background: var(--c-bg-card);
   border-radius: 14px;
   padding: 12px 14px;
   margin-bottom: 14px;
@@ -18,7 +18,7 @@
 }
 
 .sd-card {
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 18px;
   padding: 16px;
   margin-bottom: 14px;
@@ -29,33 +29,33 @@
   display: block;
   font-size: 14px;
   font-weight: 800;
-  color: #125656;
+  color: var(--c-brand);
   margin-bottom: 10px;
 }
 
 .sd-input {
   width: 100%;
   box-sizing: border-box;
-  background: #F4FAFA;
+  background: var(--c-bg-page);
   border-radius: 12px;
   padding: 10px 12px;
   font-size: 14px;
-  color: #234B4B;
+  color: var(--c-text-1);
   min-height: 44px;
 }
 
 .sd-btn {
   margin-top: 12px;
-  background: linear-gradient(135deg, #125656 0%, #187373 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-mid) 100%);
+  color: var(--c-bg-card);
   font-size: 14px;
   font-weight: 700;
   border-radius: 999px;
 }
 
 .sd-btn.ghost {
-  background: #E9F8F8;
-  color: #187373;
+  background: var(--c-brand-soft);
+  color: var(--c-brand-mid);
 }
 
 .sd-preview {
@@ -63,13 +63,13 @@
   height: 320rpx;
   border-radius: 14px;
   margin-top: 12px;
-  background: #F4FAFA;
+  background: var(--c-bg-page);
 }
 
 .sd-or {
   display: block;
   text-align: center;
-  color: #9ABBBB;
+  color: var(--c-text-3);
   font-size: 12px;
   margin: 14px 0 8px;
 }

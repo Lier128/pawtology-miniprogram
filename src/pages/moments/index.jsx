@@ -39,6 +39,13 @@ export default function Moments () {
   useEffect(() => { load() }, [load])
   useDidShow(() => { load() })
 
+  // 首次加载失败后重试：重置已加载标记，重新走一次加载态
+  const onRetry = () => {
+    setError('')
+    loadedRef.current = false
+    load()
+  }
+
   const onCreateCircle = () => setShowCreate(true)
 
   const doCreate = async (name) => {
@@ -108,7 +115,7 @@ export default function Moments () {
         refresherEnabled
         refresherTriggered={refreshing}
         onRefresherRefresh={onRefresh}
-        refresherBackground='#F7FBFB'
+        refresherBackground='#F5F9F9'
       >
         <View className='mm-page'>
           <View className='mm-top'>
@@ -116,13 +123,18 @@ export default function Moments () {
               <Text className='mm-title-main'>我的萌小圈</Text>
               <Text className='mm-title-sub'>{circles.length} 个圈子 · 圈内动态仅成员可见</Text>
             </View>
-            <View className={'mm-refresh' + (refreshing ? ' spinning' : '')} onClick={onRefresh}>
+            <View className={'mm-refresh tap-scale' + (refreshing ? ' spinning' : '')} hoverClass='tap-scale-active' hoverStayTime={80} onClick={onRefresh}>
               <Text className='mm-refresh-icon'>⟳</Text>
             </View>
           </View>
 
           {loading && <SkeletonList rows={2} avatar={false} />}
-          {error && <View className='mm-tip'>{error}</View>}
+          {error && (
+            <View className='mm-tip'>
+              <Text>{error}</Text>
+              <Button className='mm-retry tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={onRetry}>重试</Button>
+            </View>
+          )}
 
           {!loading && !error && circles.length === 0 && (
             <View className='mm-empty'>
@@ -130,14 +142,14 @@ export default function Moments () {
               <Text className='mm-empty-title'>还没有加入萌小圈</Text>
               <Text className='mm-empty-desc'>创建一个小圈，邀请熟人一起分享毛孩子日常</Text>
               <View className='mm-circle-actions'>
-                <Button className='mm-btn-primary' disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 创建圈子</Button>
-                <Button className='mm-btn-ghost' disabled={busy} onClick={onJoinCircle}>输入邀请码加入</Button>
+                <Button className='mm-btn-primary tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 创建圈子</Button>
+                <Button className='mm-btn-ghost tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} disabled={busy} onClick={onJoinCircle}>输入邀请码加入</Button>
               </View>
             </View>
           )}
 
           {circles.map((c) => (
-            <View key={c.id} className='mm-circle-card' onClick={() => goCircle(c)}>
+            <View key={c.id} className='mm-circle-card tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={() => goCircle(c)}>
               <View className='mm-circle-avatar'>🐾</View>
               <View className='mm-circle-main'>
                 <Text className='mm-circle-name'>{c.name}</Text>
@@ -149,8 +161,8 @@ export default function Moments () {
 
           {!loading && !error && circles.length > 0 && (
             <View className='mm-circle-actions-row'>
-              <Button className='mm-btn-ghost' disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 再建一个</Button>
-              <Button className='mm-btn-ghost' disabled={busy} onClick={onJoinCircle}>邀请码加入</Button>
+              <Button className='mm-btn-ghost tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} disabled={busy} loading={busy} onClick={onCreateCircle}>＋ 再建一个</Button>
+              <Button className='mm-btn-ghost tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} disabled={busy} onClick={onJoinCircle}>邀请码加入</Button>
             </View>
           )}
         </View>

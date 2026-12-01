@@ -36,7 +36,7 @@ export default function BrandModal ({
             className='bm-input'
             value={value}
             placeholder={placeholderText}
-            placeholderStyle='color:#9ABBBB'
+            placeholderStyle='color:#5B7D7D'
             maxlength={maxlength}
             focus
             cursorSpacing={30}
@@ -47,10 +47,12 @@ export default function BrandModal ({
         )}
         <View className='bm-btns'>
           {cancelText && (
-            <View className='bm-btn bm-cancel' onClick={onCancel}>{cancelText}</View>
+            <View className='bm-btn bm-cancel tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={onCancel}>{cancelText}</View>
           )}
           <View
-            className={'bm-btn bm-confirm' + (tone === 'danger' ? ' danger' : '')}
+            className={'bm-btn bm-confirm tap-scale' + (tone === 'danger' ? ' danger' : '')}
+            hoverClass='tap-scale-active'
+            hoverStayTime={80}
             onClick={() => onConfirm && onConfirm(value)}
           >
             {loading ? '处理中…' : confirmText}

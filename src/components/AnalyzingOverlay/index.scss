@@ -10,7 +10,7 @@
 
 .ao-card {
   width: 300px;
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 24px;
   padding: 24px 20px 18px;
   box-shadow: 0 12px 32px rgba(18, 86, 86, 0.25);
@@ -19,7 +19,7 @@
 .ao-title {
   font-size: 17px;
   font-weight: 800;
-  color: #125656;
+  color: var(--c-brand);
   text-align: center;
 }
 
@@ -46,8 +46,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #E9F8F8;
-  color: #187373;
+  background: var(--c-brand-soft);
+  color: var(--c-brand-mid);
   font-size: 14px;
   text-align: center;
   line-height: 26px;
@@ -55,18 +55,18 @@
 }
 
 .ao-step.active .ao-step-icon {
-  background: #FFF1E6;
+  background: var(--c-accent-soft);
   animation: ao-bounce 1s infinite ease-in-out;
 }
 
 .ao-step.done .ao-step-icon {
-  background: #EDF7F1;
-  color: #1F8A58;
+  background: var(--c-safe-bg);
+  color: var(--c-safe);
 }
 
 .ao-step-text {
   font-size: 14px;
-  color: #0E4343;
+  color: var(--c-text-1);
   font-weight: 600;
 }
 
@@ -79,21 +79,21 @@
   margin-top: 18px;
   height: 6px;
   border-radius: 999px;
-  background: #E9F8F8;
+  background: var(--c-brand-soft);
   overflow: hidden;
 }
 
 .ao-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #54A495, #E8722A);
+  background: linear-gradient(90deg, var(--c-brand-mid), var(--c-accent));
   transition: width 0.5s ease;
 }
 
 .ao-tip {
   margin-top: 10px;
   font-size: 12px;
-  color: #8FB5B1;
+  color: var(--c-text-3);
   text-align: center;
 }
 
@@ -110,19 +110,48 @@
 }
 
 .ao-error-text {
+  width: 100%;
   font-size: 13px;
-  color: #D64545;
+  color: var(--c-danger);
   text-align: center;
   line-height: 1.6;
 }
 
-.ao-retry {
+.ao-error-main {
+  font-weight: 600;
+}
+
+.ao-error-detail {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #9A5B5B;
+}
+
+.ao-error-actions {
   margin-top: 4px;
-  padding: 8px 28px;
+  width: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.ao-retry,
+.ao-close {
+  flex: 1;
+  height: 38px;
+  line-height: 38px;
+  text-align: center;
   border-radius: 999px;
-  background: linear-gradient(135deg, #F0813D, #E8722A);
-  color: #FFF;
   font-size: 14px;
   font-weight: 700;
+}
+
+.ao-retry {
+  background: var(--c-accent-grad);
+  color: var(--c-bg-card);
   box-shadow: 0 8px 16px rgba(232, 114, 42, 0.3);
+}
+
+.ao-close {
+  background: var(--c-brand-soft);
+  color: var(--c-brand-mid);
 }

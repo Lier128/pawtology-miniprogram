@@ -1,6 +1,6 @@
 .mh-page {
   min-height: 100vh;
-  background: #F7FBFB;
+  background: var(--c-bg-page);
   padding-bottom: 40px;
 }
 
@@ -10,9 +10,52 @@
   padding: 12px 16px;
 }
 
-.mh-nav-back { font-size: 26px; color: #125656; width: 36px; font-weight: 300; }
-.mh-nav-title { flex: 1; text-align: center; font-size: 16px; font-weight: 800; color: #125656; }
+.mh-nav-back { font-size: 26px; color: var(--c-brand); width: 36px; font-weight: 300; }
+.mh-nav-title { flex: 1; text-align: center; font-size: 16px; font-weight: 800; color: var(--c-brand); }
 .mh-nav-right { width: 36px; }
+
+// ===== v1.2 M2 双态分段开关：拍这顿饭 / 拍配料表 =====
+.mh-mode-switch {
+  display: flex;
+  gap: 4px;
+  margin: 4px 16px 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--c-bg-card);
+  border: 1px solid var(--c-border);
+  box-shadow: 0 4px 12px rgba(18, 86, 86, 0.06);
+}
+
+.mh-mode-item {
+  flex: 1;
+  padding: 8px 0;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-text-2);
+  background: transparent;
+  transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.mh-mode-item.on {
+  background: var(--c-brand);
+  color: var(--c-bg-card);
+  font-weight: 800;
+}
+
+// 免建档通用身份的顶部提示（按通用狗/猫标准分析）
+.mh-quick-hint {
+  margin: 10px 16px 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--c-brand-soft);
+  border: 1px solid var(--c-border);
+  color: var(--c-brand);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
 
 .mh-pet-pills { white-space: nowrap; padding: 0 16px; }
 .mh-pill {
@@ -20,13 +63,14 @@
   padding: 6px 16px;
   margin-right: 8px;
   border-radius: 999px;
-  background: #FFFFFF;
-  border: 1px solid #E6ECEC;
-  color: #187373;
+  background: var(--c-bg-card);
+  border: 1px solid var(--c-border);
+  color: var(--c-brand-mid);
   font-size: 13px;
   font-weight: 600;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
-.mh-pill.on { background: #E9F8F8; border-color: #54A495; color: #187373; }
+.mh-pill.on { background: var(--c-brand-soft); border-color: var(--c-brand-mid); color: var(--c-brand-mid); }
 
 .mh-banner {
   display: flex;
@@ -35,16 +79,16 @@
   margin: 12px 16px 0;
   padding: 14px;
   border-radius: 22px;
-  background: linear-gradient(135deg, #FFB066, #E8722A);
+  background: var(--c-accent-grad);
   box-shadow: 0 8px 20px rgba(232, 114, 42, 0.25);
 }
 .mh-banner-avatar {
   width: 46px; height: 46px; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.35); color: #FFF;
+  background: rgba(255, 255, 255, 0.35); color: var(--c-bg-card);
   font-size: 22px; text-align: center; line-height: 46px; flex-shrink: 0;
 }
 .mh-banner-main { flex: 1; min-width: 0; }
-.mh-banner-name { font-size: 16px; font-weight: 800; color: #FFFFFF; }
+.mh-banner-name { font-size: 16px; font-weight: 800; color: var(--c-bg-card); }
 .mh-banner-meta { font-size: 12px; color: rgba(255, 255, 255, 0.9); margin-top: 2px; }
 .mh-banner-tag { font-size: 20px; }
 
@@ -54,17 +98,63 @@
   height: 28px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.35);
-  color: #FFF;
+  color: var(--c-bg-card);
   font-size: 14px;
   text-align: center;
   line-height: 28px;
 }
 
-.mh-banner-avatar-line { background: #FFFFFF; }
+.mh-banner-avatar-line { background: var(--c-bg-card); }
 
 .mh-center { padding: 24px 20px 20px; text-align: center; }
-.mh-title { font-size: 17px; font-weight: 800; color: #125656; }
-.mh-sub { margin-top: 6px; font-size: 13px; color: #6E9B9B; line-height: 1.7; }
+.mh-title { font-size: 17px; font-weight: 800; color: var(--c-brand); }
+.mh-sub { margin-top: 6px; font-size: 13px; color: var(--c-text-2); line-height: 1.7; }
+
+// ===== v1.2 M1 无档案时的通用身份入口（不建也能先查） =====
+.mh-quick-entry {
+  padding: 0 16px;
+  margin-bottom: 12px;
+}
+
+.mh-quick-entry-title {
+  font-size: 12px;
+  color: var(--c-text-2);
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.mh-quick-entry-row {
+  display: flex;
+  gap: 12px;
+}
+
+.mh-quick-entry-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  background: var(--c-bg-card);
+  box-shadow: 0 6px 16px rgba(18, 86, 86, 0.06);
+}
+
+.mh-quick-entry-emoji {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--c-brand-soft);
+  font-size: 16px;
+  line-height: 28px;
+  text-align: center;
+}
+
+.mh-quick-entry-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-brand);
+}
 
 .mh-pick-grid {
   display: grid;
@@ -74,7 +164,7 @@
 }
 
 .mh-quick {
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 20px;
   padding: 18px 14px;
   box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
@@ -88,29 +178,29 @@
   font-size: 24px; text-align: center; line-height: 48px;
   margin-bottom: 10px;
 }
-.mh-tile.cam { background: #FFF1E6; }
-.mh-tile.album { background: #E9F8F8; }
+.mh-tile.cam { background: var(--c-accent-soft); }
+.mh-tile.album { background: var(--c-brand-soft); }
 
-.mh-quick .name { font-size: 15px; font-weight: 800; color: #125656; }
-.mh-quick .desc { font-size: 12px; color: #6E9B9B; margin-top: 3px; }
+.mh-quick .name { font-size: 15px; font-weight: 800; color: var(--c-brand); }
+.mh-quick .desc { font-size: 12px; color: var(--c-text-2); margin-top: 3px; }
 
 .mh-preview-wrap { padding: 0 16px; }
 .mh-preview {
   width: 100%;
   height: 300px;
   border-radius: 22px;
-  background: #E9F8F8;
+  background: var(--c-brand-soft);
 }
 .mh-preview-actions { display: flex; gap: 10px; margin-top: 12px; }
 .mh-rephoto {
   width: 120px; height: 46px; line-height: 46px;
-  border-radius: 999px; background: #FFFFFF; color: #187373;
-  font-size: 15px; font-weight: 700; border: 1px solid #E6ECEC;
+  border-radius: 999px; background: var(--c-bg-card); color: var(--c-brand-mid);
+  font-size: 15px; font-weight: 700; border: 1px solid var(--c-border);
 }
 .mh-analyze {
   flex: 1; height: 46px; line-height: 46px;
-  border-radius: 999px; background: linear-gradient(135deg, #F0813D, #E8722A);
-  color: #FFFFFF; font-size: 16px; font-weight: 800; border: none;
+  border-radius: 999px; background: var(--c-accent-grad);
+  color: var(--c-bg-card); font-size: 16px; font-weight: 800; border: none;
   box-shadow: 0 10px 20px rgba(232, 114, 42, 0.32);
 }
 
@@ -120,69 +210,107 @@
   z-index: 100;
   display: flex;
   align-items: flex-end;
+  animation: fadeIn 180ms ease-out;
 }
 .mh-sheet {
   width: 100%; height: 88vh;
-  background: #F7FBFB;
+  background: var(--c-bg-page);
   border-radius: 24px 24px 0 0;
   padding: 18px 16px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  animation: slideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .mh-sheet-scroll { flex: 1; min-height: 0; }
-.mh-sheet-title { font-size: 18px; font-weight: 800; color: #125656; margin-bottom: 12px; }
+.mh-sheet-title { font-size: 18px; font-weight: 800; color: var(--c-brand); margin-bottom: 12px; }
 
 .mh-photo-note {
-  background: #FFF7E8; color: #C97B1B;
+  background: var(--c-warn-bg); color: var(--c-warn);
   border-radius: 14px; padding: 10px 12px;
   font-size: 13px; line-height: 1.6; margin-bottom: 12px;
 }
 
 .mh-section-label {
-  font-size: 15px; font-weight: 800; color: #125656;
+  font-size: 15px; font-weight: 800; color: var(--c-brand);
   margin: 14px 2px 8px;
 }
 .mh-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .mh-info-chip {
-  font-size: 12px; color: #187373;
-  background: #E9F8F8; border-radius: 999px; padding: 4px 10px;
+  font-size: 12px; color: var(--c-brand-mid);
+  background: var(--c-brand-soft); border-radius: 999px; padding: 4px 10px;
   white-space: nowrap;
 }
-.mh-chip-text { font-size: 14px; color: #6E9B9B; }
+.mh-chip-text { font-size: 14px; color: var(--c-text-2); }
+
+// 添加剂提醒胶囊（v1.2 M2 配料表模式）
+.mh-additive-chip {
+  font-size: 12px;
+  color: var(--c-warn);
+  background: var(--c-warn-bg);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
 
 .mh-level {
   display: flex; align-items: center; gap: 10px;
   padding: 12px; border-radius: 16px; margin-bottom: 10px;
+  animation: fadeUpSmall 220ms ease-out both;
 }
 .mh-level-emoji { font-size: 22px; }
 .mh-level-main { flex: 1; min-width: 0; }
-.mh-level-name { font-size: 15px; font-weight: 700; color: #125656; }
-.mh-level-reason { font-size: 14px; color: #3F6B6B; margin-top: 4px; line-height: 1.55; }
-.mh-level-why { font-size: 13px; color: #E8722A; font-weight: 600; white-space: nowrap; }
+.mh-level-name { font-size: 15px; font-weight: 700; color: var(--c-brand); }
+.mh-level-reason { font-size: 14px; color: var(--c-text-2); margin-top: 4px; line-height: 1.55; }
+.mh-level-why { font-size: 13px; color: var(--c-accent); font-weight: 600; white-space: nowrap; }
+
+// 建议份量胶囊（v1.2 M3：yellow/green 有 portion 时直接展示）
+.mh-portion-chip {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--c-brand-soft);
+  color: var(--c-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+// 红牌条目的误食急救入口（v1.2 M5）
+.mh-emergency-btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--c-danger-bg);
+  color: var(--c-danger);
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.18s ease, color 0.18s ease;
+}
 
 .mh-text-card {
-  background: #FFFFFF; border-radius: 16px;
+  background: var(--c-bg-card); border-radius: 16px;
   padding: 12px 14px;
 }
-.mh-text-line { font-size: 14px; color: #3F6B6B; line-height: 1.7; }
+.mh-text-line { font-size: 14px; color: var(--c-text-2); line-height: 1.7; }
 
 .mh-summary {
   margin-top: 14px;
-  background: #E9F8F8; color: #125656;
+  background: var(--c-brand-soft); color: var(--c-brand);
   border-radius: 14px; padding: 10px 12px;
   font-size: 14px; font-weight: 600; line-height: 1.6;
 }
-.mh-disclaimer { margin-top: 10px; font-size: 12px; color: #8FB5B1; line-height: 1.6; }
+.mh-disclaimer { margin-top: 10px; font-size: 12px; color: var(--c-text-3); line-height: 1.6; }
 
 .mh-result-actions { display: flex; gap: 12px; margin-top: 18px; padding-bottom: 20px; }
 .mh-again-btn {
   width: 130px; height: 44px; line-height: 44px;
-  border-radius: 999px; background: #FFFFFF; color: #187373;
-  font-size: 15px; font-weight: 700; border: 1px solid #E6ECEC;
+  border-radius: 999px; background: var(--c-bg-card); color: var(--c-brand-mid);
+  font-size: 15px; font-weight: 700; border: 1px solid var(--c-border);
 }
 .mh-save-btn {
   flex: 1; height: 44px; line-height: 44px;
-  border-radius: 999px; background: linear-gradient(135deg, #F0813D, #E8722A);
-  color: #FFFFFF; font-size: 15px; font-weight: 800; border: none;
+  border-radius: 999px; background: var(--c-accent-grad);
+  color: var(--c-bg-card); font-size: 15px; font-weight: 800; border: none;
 }

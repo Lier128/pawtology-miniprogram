@@ -6,6 +6,8 @@ import { CATEGORIES } from '../../lib/constants'
 import { searchFoods } from '../../lib/search'
 import { MEDICINES } from '../../data/medicines'
 import { getFoodDetail } from '../../data/foodDetails'
+import { LEVEL_META } from '../../lib/levels'
+import { hapticLight } from '../../lib/feedback'
 import { shareOf } from '../../lib/share'
 import SkeletonList from '../../components/SkeletonList'
 import './index.scss'
@@ -13,9 +15,9 @@ import './index.scss'
 const MED_TAB = '药品'
 
 function foodBadge (f) {
-  if (f.is_core_blacklist) return { cls: 'red', text: '✕ 不能吃' }
-  if (f.category === '高危特殊类') return { cls: 'yellow', text: '△ 谨慎' }
-  return { cls: 'green', text: '✓ 可以吃' }
+  if (f.is_core_blacklist) return { cls: 'red', text: LEVEL_META.red.label }
+  if (f.category === '高危特殊类') return { cls: 'yellow', text: LEVEL_META.yellow.label }
+  return { cls: 'green', text: LEVEL_META.green.label }
 }
 
 function searchMedicines (list, q) {
@@ -65,7 +67,11 @@ export default function Foods () {
 
   const tabs = [...CATEGORIES, MED_TAB]
   const isMed = tab === MED_TAB
-  const items = isMed ? searchMedicines(MEDICINES, query) : searchFoods(grouped[tab] || [], query)
+  // 搜索时跨全部分类全局搜；没输入关键字时按当前分类 Tab 展示
+  const searching = !isMed && query.trim().length > 0
+  const items = isMed
+    ? searchMedicines(MEDICINES, query)
+    : searchFoods(searching ? foods : (grouped[tab] || []), query)
   const foodDetail = activeFood ? getFoodDetail(activeFood) : null
   const badge = activeFood ? foodBadge(activeFood) : null
 
@@ -87,12 +93,12 @@ export default function Foods () {
         <Input
           className='mh-search-input'
           value={query}
-          placeholder={isMed ? '搜索药品，如：速诺、驱虫' : '搜食物，支持拼音，如：JR、鸡胸肉'}
+          placeholder={isMed ? '搜索药品，如：速诺、驱虫' : '搜食物或拼音首字母，如 鸡胸肉 / JR'}
           onInput={(e) => setQuery(e.detail.value)}
         />
       </View>
 
-      <ScrollView scrollX className='mh-tabs'>
+      <ScrollView scrollX className={'mh-tabs' + (searching ? ' searching' : '')}>
         {tabs.map((t) => (
           <Text key={t} className={'mh-tab' + (tab === t ? ' on' : '') + (t === MED_TAB ? ' med' : '')} onClick={() => { setTab(t); setQuery('') }}>
             {t === MED_TAB ? '💊 药品' : t}
@@ -105,7 +111,7 @@ export default function Foods () {
           <View className='mh-warn'>⚠️ 以下为猫狗常用药参考信息，仅供了解，所有用药请遵医嘱，勿自行给药。</View>
           <View className='mh-section-title'>常用药品</View>
           {items.map((m) => (
-            <View key={m.name} className='mh-card mh-med-card' onClick={() => setActiveMed(m)}>
+            <View key={m.name} className='mh-card mh-med-card tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={() => { hapticLight(); setActiveMed(m) }}>
               <View className='mh-med-head'>
                 <Text className='mh-med-emoji'>{m.emoji}</Text>
                 <View className='mh-med-main'>
@@ -129,17 +135,21 @@ export default function Foods () {
         </View>
       ) : (
         <View className='mh-body'>
-          <View className='mh-section-title'>{tab} · {loading ? '…' : items.length} 种</View>
+          <View className='mh-section-title'>{searching ? '搜索结果 · ' : tab + ' · '}{loading ? '…' : items.length + ' 种'}</View>
           {loading ? (
             <SkeletonList rows={4} />
           ) : items.length === 0 ? (
-            <View className='mh-empty'><Text className='paw'>🔍</Text><Text className='title'>没搜到这种食物</Text><Text className='desc'>换个名字或拼音首字母试试</Text></View>
+            <View className='mh-empty'>
+              <Text className='paw'>🔍</Text>
+              <Text className='title'>{searching ? '食物库里还没收录「' + query.trim() + '」' : '没搜到这种食物'}</Text>
+              <Text className='desc'>{searching ? '试试换个叫法或拍照分析' : '换个名字或拼音首字母试试'}</Text>
+            </View>
           ) : (
             <View className='mh-food-grid'>
               {items.map((f) => {
                 const b = foodBadge(f)
                 return (
-                  <View key={f.id} className='mh-card mh-food-card' onClick={() => setActiveFood(f)}>
+                  <View key={f.id} className='mh-card mh-food-card tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={() => { hapticLight(); setActiveFood(f) }}>
                     <Text className='mh-food-emoji'>{f.emoji}</Text>
                     <Text className='mh-food-name'>{f.name}</Text>
                     <Text className='mh-food-cat'>{f.category}</Text>
@@ -171,9 +181,10 @@ export default function Foods () {
               {foodDetail && <DetailSection icon='✨' title='好处' items={foodDetail.benefits} />}
               {foodDetail && <DetailSection icon='⚠️' title='坏处 / 注意' items={foodDetail.risks} />}
               {foodDetail && <DetailSection icon='🍽️' title='喂食建议' items={[foodDetail.tip]} />}
+              <View className='fdm-disclaimer'>以上建议基于常见情况，每只毛孩子体质不同，仅供参考，不能替代兽医诊断。</View>
             </ScrollView>
             <View className='fdm-foot'>
-              <View className='fdm-done' onClick={() => setActiveFood(null)}>知道了</View>
+              <View className='fdm-done tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={() => setActiveFood(null)}>知道了</View>
             </View>
           </View>
         </View>
@@ -202,7 +213,7 @@ export default function Foods () {
               <View className='fdm-disclaimer'>以上为参考信息，剂量与用法请以兽医处方为准，切勿自行用药。</View>
             </ScrollView>
             <View className='fdm-foot'>
-              <View className='fdm-done' onClick={() => setActiveMed(null)}>知道了</View>
+              <View className='fdm-done tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={() => setActiveMed(null)}>知道了</View>
             </View>
           </View>
         </View>

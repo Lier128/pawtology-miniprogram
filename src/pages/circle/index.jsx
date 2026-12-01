@@ -109,7 +109,7 @@ export default function Circle () {
         <View className='ci-head-avatar'>🐾</View>
         <View className='ci-head-main'>
           <Text className='ci-head-name'>{circle.name || routeName || '萌小圈'}</Text>
-          <Text className='ci-head-sub'>{circle.member_count > 0 ? circle.member_count + ' 位成员' : ''} · 圈内动态仅成员可见</Text>
+          <Text className='ci-head-sub'>{circle && circle.member_count > 0 ? circle.member_count + ' 位成员 · ' : ''}圈内动态仅成员可见</Text>
         </View>
         <View className='ci-head-invite' onClick={() => setShowInvite(true)}>邀请</View>
       </View>

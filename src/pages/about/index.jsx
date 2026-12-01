@@ -1,5 +1,7 @@
-import { View, Text } from '@tarojs/components'
+import { useRef } from 'react'
+import { View, Text, Button } from '@tarojs/components'
 import Taro from '@tarojs/taro'
+import { APP_DISPLAY_VERSION } from '../../lib/constants'
 import './index.scss'
 
 const FEATURES = [
@@ -12,12 +14,31 @@ const FEATURES = [
 
 const goLegal = (type) => Taro.navigateTo({ url: '/pages/legal/index?type=' + type })
 
+const TAP_WINDOW = 1200
+const TAP_TIMES = 5
+
 export default function About () {
+  // 页脚版本号连点 5 次打开内容安全自检（隐藏入口，不对普通用户提示）
+  const tapCount = useRef(0)
+  const lastTapAt = useRef(0)
+
+  const onFootTap = () => {
+    const now = Date.now()
+    if (now - lastTapAt.current > TAP_WINDOW) tapCount.current = 0
+    lastTapAt.current = now
+    tapCount.current += 1
+    if (tapCount.current >= TAP_TIMES) {
+      tapCount.current = 0
+      lastTapAt.current = 0
+      Taro.navigateTo({ url: '/pages/secdemo/index' })
+    }
+  }
+
   return (
     <View className='mh-page'>
       <View className='mh-nav'>
         <View className='mh-nav-back' onClick={() => Taro.navigateBack()}>‹</View>
-        <View className='mh-nav-title'>关于 Pawtology</View>
+        <View className='mh-nav-title'>关于它食日记</View>
         <View className='mh-nav-right' />
       </View>
 
@@ -49,7 +70,7 @@ export default function About () {
       <View className='mh-card mh-disclaimer'>
         <Text className='mh-disclaimer-title'>⚠️ 免责声明</Text>
         <Text className='mh-disclaimer-text'>
-          AI 识别与分析结果仅供参考，不能替代兽医诊断。拿不准的食物请先查证再喂，出现异常请及时就医。
+          AI 分析仅供参考，不能替代兽医诊断。拿不准的食物请先别喂，出现异常请及时就医。
         </Text>
       </View>
 
@@ -68,7 +89,12 @@ export default function About () {
         </View>
       </View>
 
-      <View className='mh-foot'>Pawtology V0.8 · 2026</View>
+      <View className='mh-section-title'>意见反馈</View>
+      <View className='mh-card mh-feedback'>
+        <Button className='mh-feedback-btn' openType='feedback'>联系我们</Button>
+      </View>
+
+      <View className='mh-foot' onClick={onFootTap}>它食日记 {APP_DISPLAY_VERSION} · 2026</View>
     </View>
   )
 }

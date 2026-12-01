@@ -6,11 +6,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  animation: fadeIn 180ms ease-out both;
 }
 
 .bm-card {
   width: 300px;
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 24px;
   padding: 26px 20px 18px;
   box-shadow: 0 12px 32px rgba(18, 86, 86, 0.25);
@@ -18,6 +19,8 @@
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
+  animation: popIn 200ms ease-out both;
+  backface-visibility: hidden;
 }
 
 .bm-icon {
@@ -29,14 +32,14 @@
   margin-top: 10px;
   font-size: 17px;
   font-weight: 800;
-  color: #125656;
+  color: var(--c-brand);
   text-align: center;
 }
 
 .bm-content {
   margin-top: 8px;
   font-size: 14px;
-  color: #0E4343;
+  color: var(--c-text-1);
   text-align: center;
   line-height: 1.6;
 }
@@ -49,8 +52,8 @@
   margin-top: 16px;
   padding: 0 14px;
   border-radius: 14px;
-  background: #F4FAFA;
-  color: #234B4B;
+  background: var(--c-bg-page);
+  color: var(--c-text-1);
   font-size: 15px;
   text-align: center;
 }
@@ -73,19 +76,19 @@
 }
 
 .bm-cancel {
-  background: #F4FAFA;
-  color: #6E9B9B;
+  background: var(--c-bg-page);
+  color: var(--c-text-2);
 }
 
 .bm-confirm {
-  background: linear-gradient(135deg, #125656 0%, #187373 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-mid) 100%);
+  color: var(--c-bg-card);
   font-weight: 800;
   font-size: 15px;
   box-shadow: 0 8px 16px rgba(18, 86, 86, 0.25);
 }
 
 .bm-confirm.danger {
-  background: linear-gradient(135deg, #E25757 0%, #D64545 100%);
+  background: linear-gradient(135deg, #E25757 0%, var(--c-danger) 100%);
   box-shadow: 0 8px 16px rgba(214, 69, 69, 0.28);
 }

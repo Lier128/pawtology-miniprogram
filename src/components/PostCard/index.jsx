@@ -3,6 +3,8 @@ import { View, Text, Image, Input } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { addComment, deletePost, getComments, reportPost, toggleLike } from '../../lib/api'
 import { currentUserId } from '../../lib/auth'
+import { hapticLight } from '../../lib/feedback'
+import BrandModal from '../BrandModal'
 import './index.scss'
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
@@ -42,6 +44,8 @@ export default function PostCard ({ post, onDeleted = () => {} }) {
   const [commentText, setCommentText] = useState('')
   const [sending, setSending] = useState(false)
   const [imgRatio, setImgRatio] = useState(0)
+  const [showDelete, setShowDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   // 优先用服务端判定（isMine），本地 user_id 作兜底
   const isMine = post.isMine === true || !!(post.user_id && currentUserId() && post.user_id === currentUserId())
@@ -55,6 +59,8 @@ export default function PostCard ({ post, onDeleted = () => {} }) {
   const onLike = async () => {
     const prevLiked = liked
     const prevCount = likeCount
+    // 萌小圈点赞轻震动（评审三、3）：只点赞触发，取消点赞不震
+    if (!prevLiked) hapticLight()
     setLiked(!prevLiked)
     setLikeCount(prevLiked ? Math.max(prevCount - 1, 0) : prevCount + 1)
     try {
@@ -104,22 +110,22 @@ export default function PostCard ({ post, onDeleted = () => {} }) {
   }
 
   const onDelete = () => {
-    Taro.showModal({
-      title: '删除这条动态？',
-      content: '删除后不可恢复，包括它的点赞和评论',
-      confirmText: '删除',
-      confirmColor: '#D64545',
-      success: async (r) => {
-        if (!r.confirm) return
-        try {
-          await deletePost(post.id)
-          Taro.showToast({ title: '已删除', icon: 'success' })
-          onDeleted()
-        } catch (e) {
-          Taro.showToast({ title: ((e && e.message) || '删除失败').slice(0, 40), icon: 'none' })
-        }
-      }
-    })
+    setShowDelete(true)
+  }
+
+  const doDelete = async () => {
+    if (deleting) return
+    setDeleting(true)
+    try {
+      await deletePost(post.id)
+      Taro.showToast({ title: '已删除', icon: 'success' })
+      onDeleted()
+    } catch (e) {
+      Taro.showToast({ title: ((e && e.message) || '删除失败').slice(0, 40), icon: 'none' })
+    } finally {
+      setDeleting(false)
+      setShowDelete(false)
+    }
   }
 
   const onReport = () => {
@@ -196,6 +202,18 @@ export default function PostCard ({ post, onDeleted = () => {} }) {
           </View>
         </View>
       )}
+
+      <BrandModal
+        visible={showDelete}
+        icon='🗑️'
+        title='删除这条动态'
+        content='删除后不可恢复，包括它的点赞和评论'
+        confirmText='删除'
+        tone='danger'
+        loading={deleting}
+        onConfirm={doDelete}
+        onCancel={() => setShowDelete(false)}
+      />
     </View>
   )
 }

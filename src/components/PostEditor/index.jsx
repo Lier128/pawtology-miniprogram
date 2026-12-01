@@ -77,7 +77,7 @@ const uploadImage = async (tempPath) => {
   return null
 }
 
-export default function PostEditor ({ visible = false, circleId = '', placeholder = '', onClose, onSuccess }) {
+export default function PostEditor ({ visible = false, circleId = '', placeholder = '', initialContent = '', onClose, onSuccess }) {
   const [content, setContent] = useState('')
   const [tempPath, setTempPath] = useState('')
   const [picked, setPicked] = useState(null)
@@ -85,7 +85,8 @@ export default function PostEditor ({ visible = false, circleId = '', placeholde
 
   useEffect(() => {
     if (visible) {
-      setContent('')
+      // v1.3 M7：每次打开都按 initialContent 初始化正文（用户清空后关闭重开也会重新带回）
+      setContent(initialContent || '')
       setTempPath('')
       setPicked(null)
     }
@@ -196,12 +197,17 @@ export default function PostEditor ({ visible = false, circleId = '', placeholde
           </View>
         )}
         <View className='pe-bar'>
-          <View className='pe-add' onClick={pickImage}>
+          <View className='pe-add tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={pickImage}>
             <Text className='pe-add-icon'>🖼</Text>
             <Text>{tempPath ? '换一张' : '加张图'}</Text>
           </View>
-          <View className={'pe-btn' + (publishing ? ' loading' : '')} onClick={onPublish}>
-            {publishing ? '检测中…' : '发布'}
+          <View
+            className={'pe-btn tap-scale' + (publishing ? ' loading' : '')}
+            hoverClass='tap-scale-active'
+            hoverStayTime={80}
+            onClick={onPublish}
+          >
+            {publishing ? '发布中…' : '发布'}
           </View>
         </View>
       </View>

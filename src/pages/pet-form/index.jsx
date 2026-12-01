@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { View, Text, Input, Button, Image, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { createPet, getPets, updatePet } from '../../lib/api'
-import { DISEASES, HEALTHY_KEY, MAX_TRAIT_SELECT, PERSONALITY } from '../../lib/constants'
+import { addHistory, createPet, getPets, updatePet } from '../../lib/api'
+import { ALLERGY_TAGS, DISEASES, HEALTHY_KEY, MAX_TRAIT_SELECT, PENDING_CHECK_KEY, PERSONALITY } from '../../lib/constants'
 import { FIXED_USER_ID } from '../../lib/constants'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config/env'
 import { ensurePrivacyAuthorized, showPrivacyGuide } from '../../lib/privacy'
@@ -13,12 +13,22 @@ const BREEDS = {
   '猫': ['英短', '美短', '布偶', '橘猫', '暹罗', '狸花', '缅因', '加菲', '田园猫']
 }
 const AGES = ['几个月', '1岁', '2岁', '3岁', '5岁+']
-const WEIGHTS = [5, 10, 20, 30]
+// 体重快捷值按宠物类型切换：猫按小体型给，狗按大体型给
+const WEIGHT_OPTIONS = {
+  '猫': [2, 4, 5, 7],
+  '狗': [5, 10, 20, 30]
+}
+// type 还没选时给两者并集，保证还没有 type 也有体重可点
+const WEIGHT_FALLBACK = [2, 4, 5, 7, 10, 20, 30]
 const GENDERS = [
-  { value: '公', label: '弟弟', emoji: '🐕' },
-  { value: '母', label: '妹妹', emoji: '🐈' },
+  { value: '公', label: '弟弟', emoji: '♂️' },
+  { value: '母', label: '妹妹', emoji: '♀️' },
   { value: '未设置', label: '保密', emoji: '🤫' }
 ]
+
+// 专属忌口：最多 6 个，自定义单个最多 10 个字
+const MAX_ALLERGIES = 6
+const ALLERGY_MAX_LEN = 10
 
 const STEPS = [
   { key: 'name', q: '它叫什么名字？', hint: '先认识一下这位毛孩子', required: true },
@@ -32,12 +42,15 @@ const STEPS = [
   { key: 'avatar', q: '拍张好看的照片吧！', hint: '不传头像也能建档', required: false }
 ]
 
+// weight（第 5 步）之后全是选填，从它后面一步开始可以「跳过选填，直接建档」
+const SKIP_FROM_STEP = STEPS.findIndex((s) => s.key === 'weight') + 1
+
 const normalizeAge = (v) => {
   const t = String(v == null ? '' : v).trim()
   return /^\d+(\.\d+)?$/.test(t) ? t + '岁' : t
 }
 
-const EMPTY = { name: '', type: '', breed: '', age: '', weight: '', gender: '', diseases: [], personality: [] }
+const EMPTY = { name: '', type: '', breed: '', age: '', weight: '', gender: '', diseases: [], personality: [], allergies: [] }
 
 export default function PetForm () {
   const router = Taro.getCurrentInstance().router
@@ -47,7 +60,10 @@ export default function PetForm () {
   const [saving, setSaving] = useState(false)
   const [avatarPath, setAvatarPath] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
+  const [allergyInput, setAllergyInput] = useState('')
   const editing = !!id
+  // 编辑模式要等原有档案回填完成，才允许「保存修改/跳过」直接提交，避免把空值覆盖上去
+  const [ready, setReady] = useState(!id)
 
   useEffect(() => {
     if (!id) return
@@ -62,11 +78,12 @@ export default function PetForm () {
           weight: String(pet.weight == null ? '' : pet.weight),
           gender: pet.gender || '',
           diseases: Array.isArray(pet.diseases) ? pet.diseases : [],
-          personality: Array.isArray(pet.personality) ? pet.personality : []
+          personality: Array.isArray(pet.personality) ? pet.personality : [],
+          allergies: Array.isArray(pet.allergies) ? pet.allergies : []
         })
         if (pet.avatar_url) setAvatarUrl(pet.avatar_url)
       }
-    })
+    }).finally(() => setReady(true))
   }, [id])
 
   const set = (k, v) => setValues((s) => ({ ...s, [k]: v }))
@@ -90,8 +107,52 @@ export default function PetForm () {
     return { ...s, diseases: next.filter((v) => v !== HEALTHY_KEY) }
   })
 
+  // ===== 专属忌口：快捷标签多选 + 自定义添加（去重、1–10 字、最多 6 个）=====
+  const toggleAllergy = (name) => {
+    const arr = Array.isArray(values.allergies) ? values.allergies : []
+    if (arr.includes(name)) {
+      set('allergies', arr.filter((a) => a !== name))
+      return
+    }
+    if (arr.length >= MAX_ALLERGIES) {
+      Taro.showToast({ title: '最多加 6 个忌口', icon: 'none' })
+      return
+    }
+    set('allergies', [...arr, name])
+  }
+
+  const addAllergy = () => {
+    const name = String(allergyInput || '').trim()
+    if (!name) return
+    if (name.length > ALLERGY_MAX_LEN) {
+      Taro.showToast({ title: '一个忌口最多 10 个字', icon: 'none' })
+      return
+    }
+    const arr = Array.isArray(values.allergies) ? values.allergies : []
+    if (arr.includes(name)) {
+      Taro.showToast({ title: '这个忌口已经加过了', icon: 'none' })
+      setAllergyInput('')
+      return
+    }
+    if (arr.length >= MAX_ALLERGIES) {
+      Taro.showToast({ title: '最多加 6 个忌口', icon: 'none' })
+      return
+    }
+    set('allergies', [...arr, name])
+    setAllergyInput('')
+  }
+
+  const removeAllergy = (name) => {
+    const arr = Array.isArray(values.allergies) ? values.allergies : []
+    set('allergies', arr.filter((a) => a !== name))
+  }
+
   const cur = STEPS[step]
   const total = STEPS.length
+  const weightOptions = WEIGHT_OPTIONS[values.type] || WEIGHT_FALLBACK
+  const allergyList = Array.isArray(values.allergies) ? values.allergies : []
+  // 快捷标签在上面用选中态展示，这里只列用户自己填的（它们以可删除胶囊呈现）
+  const customAllergies = allergyList.filter((a) => !ALLERGY_TAGS.includes(a))
   const canNext = (() => {
     switch (cur.key) {
       case 'name': return values.name.trim().length > 0
@@ -101,6 +162,10 @@ export default function PetForm () {
       default: return true
     }
   })()
+  // 第 6 步起全是选填，随时可以跳过直接建档；编辑模式任意步骤都能直接保存
+  // 最后一步的主按钮本身就是提交，不用再重复给一个次要入口
+  const showSkip = ready && step < total - 1 && (editing || step >= SKIP_FROM_STEP)
+  const skipLabel = editing ? '保存修改' : '跳过选填，直接建档'
 
   const goNext = () => {
     if (!canNext) return
@@ -177,6 +242,21 @@ export default function PetForm () {
     return ''
   }
 
+  // 极速安检建完档补存：快速模式下结果暂存在本地，这里落库后才删 key；
+  // 失败静默返回 false（不阻塞建档），key 留着下次提交再试
+  const restorePendingCheck = async (petId) => {
+    try {
+      const pending = Taro.getStorageSync(PENDING_CHECK_KEY)
+      if (!pending || !pending.results) return false
+      const foodNames = Array.isArray(pending.foodNames) ? pending.foodNames : []
+      await addHistory(petId, foodNames, pending.results, pending.kind || 'check')
+      Taro.removeStorageSync(PENDING_CHECK_KEY)
+      return true
+    } catch (e) {
+      return false
+    }
+  }
+
   const onSubmit = async () => {
     setSaving(true)
     try {
@@ -188,13 +268,20 @@ export default function PetForm () {
         weight: Number(values.weight),
         gender: values.gender || '未设置',
         diseases: values.diseases,
-        personality: values.personality
+        personality: values.personality,
+        allergies: allergyList
       }
       const pet = id ? await updatePet(id, payload) : await createPet(payload)
       const avatar = await uploadAvatarFor(pet.id)
       if (avatar) await updatePet(pet.id, { avatar_url: avatar })
-      Taro.showToast({ title: '已保存', icon: 'success' })
-      setTimeout(() => Taro.reLaunch({ url: '/pages/pets/index' }), 600)
+      // 顺序：建/更新宠物 → 头像 → 补存极速安检 → toast → reLaunch
+      const restored = await restorePendingCheck(pet.id)
+      if (restored) {
+        Taro.showToast({ title: '档案已建好，刚才的安检也存下了', icon: 'none' })
+      } else {
+        Taro.showToast({ title: '已保存', icon: 'success' })
+      }
+      setTimeout(() => Taro.reLaunch({ url: '/pages/pets/index' }), restored ? 1200 : 600)
     } catch (e) {
       Taro.showToast({ title: '保存失败：' + ((e && e.message) || '未知错误'), icon: 'none' })
     } finally {
@@ -224,7 +311,8 @@ export default function PetForm () {
       </View>
 
       <ScrollView scrollY className='ptw-body'>
-        <View className='ptw-step'>
+        {/* key={step} 只放在每步内容容器上：切步时重挂播 stepFadeIn，输入值仍来自 values 不丢 */}
+        <View key={step} className='ptw-step'>
           <Text className='ptw-question'>{cur.q}</Text>
           <Text className='ptw-hint'>{cur.hint}</Text>
 
@@ -239,7 +327,13 @@ export default function PetForm () {
                 const e = item[1]
                 const on = values.type === v
                 return (
-                  <View key={v} className={'ptw-chip' + (on ? ' active' : '')} onClick={() => set('type', v)}>
+                  <View
+                    key={v}
+                    className={'ptw-chip tap-scale' + (on ? ' active' : '')}
+                    hoverClass='tap-scale-active'
+                    hoverStayTime={80}
+                    onClick={() => set('type', v)}
+                  >
                     <Text className='ptw-chip-emoji'>{e}</Text>
                     <Text>{v === '狗' ? '狗狗' : '猫咪'}</Text>
                     {on && <Text className='ptw-chip-check'>✓</Text>}
@@ -254,9 +348,20 @@ export default function PetForm () {
               <Input className='ptw-input' placeholder={values.type === '猫' ? '比如：英短' : '比如：柯基'} value={values.breed} onInput={(e) => set('breed', e.detail.value)} />
               <View className='ptw-suggest'>
                 {(BREEDS[values.type] || BREEDS['狗']).map((b) => (
-                  <Text key={b} className={'ptw-sug' + (values.breed === b ? ' active' : '')} onClick={() => set('breed', b)}>{b}</Text>
+                  <View
+                    key={b}
+                    className={'ptw-sug tap-scale' + (values.breed === b ? ' active' : '')}
+                    hoverClass='tap-scale-active'
+                    hoverStayTime={80}
+                    onClick={() => set('breed', b)}
+                  >{b}</View>
                 ))}
-                <Text className={'ptw-sug' + (values.breed === '混血/串串' ? ' active' : '')} onClick={() => set('breed', '混血/串串')}>混血/串串</Text>
+                <View
+                  className={'ptw-sug tap-scale' + (values.breed === '混血/串串' ? ' active' : '')}
+                  hoverClass='tap-scale-active'
+                  hoverStayTime={80}
+                  onClick={() => set('breed', '混血/串串')}
+                >混血/串串</View>
               </View>
             </View>
           )}
@@ -269,7 +374,13 @@ export default function PetForm () {
               </View>
               <View className='ptw-suggest'>
                 {AGES.map((a) => (
-                  <Text key={a} className={'ptw-sug' + (values.age === a ? ' active' : '')} onClick={() => set('age', a)}>{a}</Text>
+                  <View
+                    key={a}
+                    className={'ptw-sug tap-scale' + (values.age === a ? ' active' : '')}
+                    hoverClass='tap-scale-active'
+                    hoverStayTime={80}
+                    onClick={() => set('age', a)}
+                  >{a}</View>
                 ))}
               </View>
             </View>
@@ -282,8 +393,14 @@ export default function PetForm () {
                 <Text className='ptw-input-unit'>kg</Text>
               </View>
               <View className='ptw-suggest'>
-                {WEIGHTS.map((w) => (
-                  <Text key={w} className={'ptw-sug' + (String(w) === values.weight ? ' active' : '')} onClick={() => set('weight', String(w))}>{w}kg</Text>
+                {weightOptions.map((w) => (
+                  <View
+                    key={w}
+                    className={'ptw-sug tap-scale' + (String(w) === values.weight ? ' active' : '')}
+                    hoverClass='tap-scale-active'
+                    hoverStayTime={80}
+                    onClick={() => set('weight', String(w))}
+                  >{w}kg</View>
                 ))}
               </View>
             </View>
@@ -292,7 +409,13 @@ export default function PetForm () {
           {cur.key === 'gender' && (
             <View className='ptw-chips'>
               {GENDERS.map((g) => (
-                <View key={g.value} className={'ptw-chip' + (values.gender === g.value ? ' active' : '')} onClick={() => set('gender', g.value)}>
+                <View
+                  key={g.value}
+                  className={'ptw-chip tap-scale' + (values.gender === g.value ? ' active' : '')}
+                  hoverClass='tap-scale-active'
+                  hoverStayTime={80}
+                  onClick={() => set('gender', g.value)}
+                >
                   <Text className='ptw-chip-emoji'>{g.emoji}</Text>
                   <Text>{g.label}</Text>
                   {values.gender === g.value && <Text className='ptw-chip-check'>✓</Text>}
@@ -303,7 +426,12 @@ export default function PetForm () {
 
           {cur.key === 'diseases' && (
             <View className='ptw-multi'>
-              <View className={'ptw-multi-card ptw-multi-healthy' + (values.diseases.includes(HEALTHY_KEY) ? ' active' : '')} onClick={() => toggleDisease(HEALTHY_KEY)}>
+              <View
+                className={'ptw-multi-card ptw-multi-healthy tap-scale' + (values.diseases.includes(HEALTHY_KEY) ? ' active' : '')}
+                hoverClass='tap-scale-active'
+                hoverStayTime={80}
+                onClick={() => toggleDisease(HEALTHY_KEY)}
+              >
                 <Text className='ptw-multi-emoji'>🍀</Text>
                 <Text className='ptw-multi-label'>{HEALTHY_KEY}</Text>
                 <Text className='ptw-multi-hint'>不用选其它项</Text>
@@ -313,7 +441,13 @@ export default function PetForm () {
                 const on = values.diseases.includes(d.value)
                 const disabled = !on && !values.diseases.includes(HEALTHY_KEY) && values.diseases.length >= MAX_TRAIT_SELECT
                 return (
-                  <View key={d.value} className={'ptw-multi-card' + (on ? ' active' : '') + (disabled ? ' disabled' : '')} onClick={() => toggleDisease(d.value)}>
+                  <View
+                    key={d.value}
+                    className={'ptw-multi-card tap-scale' + (on ? ' active' : '') + (disabled ? ' disabled' : '')}
+                    hoverClass={disabled ? 'none' : 'tap-scale-active'}
+                    hoverStayTime={80}
+                    onClick={() => toggleDisease(d.value)}
+                  >
                     <Text className='ptw-multi-emoji'>{d.emoji}</Text>
                     <Text className='ptw-multi-label'>{d.value}</Text>
                     <Text className='ptw-multi-hint'>{d.hint}</Text>
@@ -321,6 +455,63 @@ export default function PetForm () {
                   </View>
                 )
               })}
+
+              <View className='ptw-allergy'>
+                <View className='ptw-allergy-head'>
+                  <Text className='ptw-allergy-title'>专属忌口（选填）</Text>
+                  <Text className='ptw-allergy-count'>{allergyList.length}/{MAX_ALLERGIES}</Text>
+                </View>
+                <Text className='ptw-allergy-sub'>选中的忌口，安检时会直接标红</Text>
+                <View className='ptw-allergy-chips'>
+                  {ALLERGY_TAGS.map((a) => {
+                    const on = allergyList.includes(a)
+                    return (
+                      <View
+                        key={a}
+                        className={'ptw-allergy-chip tap-scale' + (on ? ' active' : '')}
+                        hoverClass='tap-scale-active'
+                        hoverStayTime={80}
+                        onClick={() => toggleAllergy(a)}
+                      >
+                        <Text>{a}</Text>
+                        {on && <Text className='ptw-allergy-check'>✓</Text>}
+                      </View>
+                    )
+                  })}
+                </View>
+                <View className='ptw-allergy-row'>
+                  <Input
+                    className='ptw-allergy-input'
+                    placeholder='其他忌口，比如 羊肉'
+                    value={allergyInput}
+                    maxlength={ALLERGY_MAX_LEN}
+                    confirmType='done'
+                    onInput={(e) => setAllergyInput(e.detail.value)}
+                    onConfirm={addAllergy}
+                  />
+                  <View
+                    className={'ptw-allergy-add tap-scale' + (allergyInput.trim() ? '' : ' disabled')}
+                    hoverClass={allergyInput.trim() ? 'tap-scale-active' : 'none'}
+                    hoverStayTime={80}
+                    onClick={addAllergy}
+                  >添加</View>
+                </View>
+                {customAllergies.length > 0 && (
+                  <View className='ptw-allergy-tags'>
+                    {customAllergies.map((a) => (
+                      <View key={a} className='ptw-allergy-tag'>
+                        <Text>{a}</Text>
+                        <View
+                          className='ptw-allergy-x tap-scale'
+                          hoverClass='tap-scale-active'
+                          hoverStayTime={80}
+                          onClick={() => removeAllergy(a)}
+                        >×</View>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
             </View>
           )}
 
@@ -330,7 +521,13 @@ export default function PetForm () {
                 const on = values.personality.includes(p.value)
                 const disabled = !on && values.personality.length >= MAX_TRAIT_SELECT
                 return (
-                  <View key={p.value} className={'ptw-multi-card' + (on ? ' active' : '') + (disabled ? ' disabled' : '')} onClick={() => toggleTrait('personality', p.value)}>
+                  <View
+                    key={p.value}
+                    className={'ptw-multi-card tap-scale' + (on ? ' active' : '') + (disabled ? ' disabled' : '')}
+                    hoverClass={disabled ? 'none' : 'tap-scale-active'}
+                    hoverStayTime={80}
+                    onClick={() => toggleTrait('personality', p.value)}
+                  >
                     <Text className='ptw-multi-emoji'>{p.emoji}</Text>
                     <Text className='ptw-multi-label'>{p.value}</Text>
                     {on && <Text className='ptw-multi-check'>✓</Text>}
@@ -341,7 +538,7 @@ export default function PetForm () {
           )}
 
           {cur.key === 'avatar' && (
-            <View className='ptw-avatar' onClick={pickAvatar}>
+            <View className='ptw-avatar tap-scale' hoverClass='tap-scale-active' hoverStayTime={80} onClick={pickAvatar}>
               {(avatarPath || avatarUrl) ? (
                 <Image className='ptw-avatar-img' src={avatarPath || avatarUrl} mode='aspectFill' />
               ) : (
@@ -357,12 +554,31 @@ export default function PetForm () {
       </ScrollView>
 
       <View className='ptw-bottom'>
-        <View className='ptw-back ptw-back-solid' onClick={goBack}>
-          <Text className='ptw-back-arrow'>‹</Text>
+        {showSkip && (
+          <View
+            className={'ptw-skip tap-scale' + (saving ? ' disabled' : '')}
+            hoverClass='tap-scale-active'
+            hoverStayTime={80}
+            onClick={() => { if (!saving) onSubmit() }}
+          >
+            {skipLabel}
+          </View>
+        )}
+        <View className='ptw-bottom-row'>
+          <View className='ptw-back ptw-back-solid' onClick={goBack}>
+            <Text className='ptw-back-arrow'>‹</Text>
+          </View>
+          <Button
+            className='ptw-next tap-scale'
+            hoverClass='tap-scale-active'
+            hoverStayTime={80}
+            disabled={!canNext || saving}
+            loading={saving}
+            onClick={goNext}
+          >
+            {step === total - 1 ? (editing ? '保存修改 ✓' : '完成建档 ✓') : '下一步 ›'}
+          </Button>
         </View>
-        <Button className='ptw-next' disabled={!canNext || saving} loading={saving} onClick={goNext}>
-          {step === total - 1 ? (editing ? '保存修改 ✓' : '完成建档 ✓') : '下一步 ›'}
-        </Button>
       </View>
     </View>
   )

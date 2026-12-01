@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Button } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { deletePet, getDashboard, getFoods, getHistory, getPets, getReminders } from '../../lib/api'
-import { ensureLogin, getUser } from '../../lib/auth'
+import { ensureLogin, getUser, isGuest } from '../../lib/auth'
+import { QUICK_PETS } from '../../lib/constants'
 import ResultSheet from '../../components/ResultSheet'
 import ShareSheet from '../../components/ShareSheet'
 import WxacodeModal from '../../components/WxacodeModal'
@@ -37,6 +38,9 @@ const notReady = () => {
   Taro.showToast({ title: '该页面开发中', icon: 'none' })
 }
 
+// 游客横幅被手动关闭后，本机不再显示，直到登录成功时清掉
+const GUEST_BANNER_KEY = 'pawtology.guest.banner.closed'
+
 const goNewPet = () => {
   Taro.navigateTo({ url: '/pages/pet-form/index' })
 }
@@ -67,9 +71,13 @@ export default function PetList () {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [remindMap, setRemindMap] = useState({})
+  const [guestClosed, setGuestClosed] = useState(() => {
+    try { return !!Taro.getStorageSync(GUEST_BANNER_KEY) } catch (e) { return false }
+  })
+  const [guestLogin, setGuestLogin] = useState(false)
   const loadedRef = useRef(false)
 
-  useShareAppMessage(() => shareOf('我在用它食日记给毛孩子查饭，你也来试试', '/pages/pets/index'))
+  useShareAppMessage(() => shareOf('我在用它食日记给毛孩子做食物安检，你也来试试', '/pages/pets/index'))
   useShareTimeline(() => ({ title: SHARE_TITLE, query: 'from=timeline' }))
 
   useEffect(() => {
@@ -243,8 +251,53 @@ export default function PetList () {
   const goMilestones = () => { if (needPet('请先添加毛孩子档案')) Taro.navigateTo({ url: '/pages/milestones/index?id=' + currentPet.id }) }
   const goProfile = () => { Taro.navigateTo({ url: '/pages/profile/index' }) }
 
+  // v1.2 M1：未建档也能先查——通用狗狗/猫咪走 console / photo 的 quick 模式（id 来自 constants.QUICK_PETS）
+  const goQuickConsole = (id) => { Taro.navigateTo({ url: '/pages/console/index?id=' + id }) }
+  const goQuickPhoto = (id) => { Taro.navigateTo({ url: '/pages/photo/index?id=' + id }) }
+
+  const noPets = !loading && !error && pets.length === 0
+  const showGuestBar = !loading && isGuest() && !guestClosed
+  const quickItems = [
+    { key: 'foods', icon: '🗂️', label: '食物库', onClick: goFoods },
+    { key: 'history', icon: '📋', label: '健康档案', onClick: goHistory },
+    { key: 'moments', icon: '💬', label: '萌小圈', onClick: goMoments },
+    { key: 'milestones', icon: '📖', label: '宠物大事', onClick: goMilestones }
+  ]
+
+  const closeGuestBar = () => {
+    setGuestClosed(true)
+    try { Taro.setStorageSync(GUEST_BANNER_KEY, 1) } catch (e) {}
+  }
+
+  const loginFromGuestBar = async () => {
+    if (guestLogin) return
+    setGuestLogin(true)
+    try {
+      const ok = await ensureLogin({ force: true })
+      if (!ok) {
+        Taro.showToast({ title: '登录没成功，请稍后再试', icon: 'none' })
+        return
+      }
+      try { Taro.removeStorageSync(GUEST_BANNER_KEY) } catch (e) {}
+      setGuestClosed(false)
+      await load()
+      Taro.showToast({ title: '已登录，云端同步已开启', icon: 'none', duration: 2000 })
+    } catch (e) {
+      Taro.showToast({ title: '登录没成功，请稍后再试', icon: 'none' })
+    } finally {
+      setGuestLogin(false)
+    }
+  }
+
   const renderPet = (p) => (
-    <View key={p.id} className='mh-card mh-pet-card' onClick={goConsole} onLongPress={() => showMenu(p)}>
+    <View
+      key={p.id}
+      className='mh-card mh-pet-card tap-scale'
+      hoverClass='tap-scale-active'
+      hoverStayTime={80}
+      onClick={() => Taro.navigateTo({ url: '/pages/console/index?id=' + p.id })}
+      onLongPress={() => showMenu(p)}
+    >
       <View className='mh-pet-left'>
         {p.avatar_url
           ? <Image className='mh-avatar' src={p.avatar_url} mode='aspectFill' />
@@ -261,13 +314,15 @@ export default function PetList () {
           <Text className='mh-pet-name'>{p.name}</Text>
           <Text className='mh-info-chip'>{p.type === '狗' ? '🐶 狗' : '🐱 猫'}</Text>
         </View>
-        <View className='mh-pet-meta'>{p.breed} · {p.weight}kg</View>
+        <View className='mh-pet-meta'>{p.breed}</View>
         <View className='mh-chip-row'>
           <Text className='mh-info-chip'>🎂 {ageText(p.age)}</Text>
           <Text className='mh-info-chip'>⚧ {p.gender || '未设置'}</Text>
           <Text className='mh-info-chip'>⚖️ {p.weight}kg</Text>
         </View>
-        {(Array.isArray(p.diseases) && p.diseases.length > 0) || (Array.isArray(p.personality) && p.personality.length > 0) ? (
+        {((Array.isArray(p.diseases) && p.diseases.length > 0) ||
+          (Array.isArray(p.personality) && p.personality.length > 0) ||
+          (Array.isArray(p.allergies) && p.allergies.length > 0)) ? (
           <View className='mh-chip-row'>
             {Array.isArray(p.diseases) && p.diseases.filter((d) => d !== '健康没毛病').slice(0, 3).map((d) => (
               <Text key={d} className='mh-info-chip warm'>🩺 {d}</Text>
@@ -275,16 +330,21 @@ export default function PetList () {
             {Array.isArray(p.personality) && p.personality.slice(0, 3).map((t) => (
               <Text key={t} className='mh-info-chip'>🎭 {t}</Text>
             ))}
+            {Array.isArray(p.allergies) && p.allergies.filter((a) => a).slice(0, 2).map((a) => (
+              <Text key={'allergy-' + a} className='mh-info-chip warm'>🚫 {a}</Text>
+            ))}
           </View>
         ) : null}
       </View>
       <View
-        className='mh-pet-edit'
+        className='mh-pet-edit-hit'
         onClick={(e) => {
           e.stopPropagation()
           Taro.navigateTo({ url: '/pages/pet-form/index?id=' + p.id })
         }}
-      >✎</View>
+      >
+        <View className='mh-pet-edit'>✎</View>
+      </View>
     </View>
   )
 
@@ -295,80 +355,141 @@ export default function PetList () {
   return (
     <View className='mh-page'>
       <View className='mh-hero'>
-        <View className='mh-hero-share' onClick={() => setShowShare(true)}>分享</View>
-        <Image className='mh-hero-avatar' src={heroSrc} mode='aspectFill' />
+        <View
+          className='mh-hero-share tap-scale'
+          hoverClass='tap-scale-active'
+          hoverStayTime={80}
+          onClick={() => setShowShare(true)}
+        >分享</View>
+        <View
+          className='mh-hero-user tap-scale'
+          hoverClass='tap-scale-active'
+          hoverStayTime={80}
+          onClick={goProfile}
+        >
+          <Image className='mh-hero-avatar' src={heroSrc} mode='aspectFill' />
+          <Text className='mh-hero-user-arrow'>›</Text>
+        </View>
         <View className='mh-hero-greet'>Hi，{greeting}</View>
         <View className='mh-hero-sub'>愿每一天都和毛孩子更亲近</View>
       </View>
 
       <View className='mh-body'>
+        {showGuestBar && (
+          <View className='mh-guest-bar'>
+            <Text className='mh-guest-bar-text'>游客模式仅存本机，登录微信不怕丢档案</Text>
+            <View
+              className='mh-guest-bar-btn tap-scale'
+              hoverClass='tap-scale-active'
+              hoverStayTime={80}
+              onClick={loginFromGuestBar}
+            >去登录</View>
+            <View
+              className='mh-guest-bar-x tap-scale'
+              hoverClass='tap-scale-active'
+              hoverStayTime={80}
+              onClick={closeGuestBar}
+            >×</View>
+          </View>
+        )}
+
+        {noPets && (
+          <View className='mh-card mh-onboard'>
+            <Text className='mh-onboard-title'>先给毛孩子建个小档案</Text>
+            <Text className='mh-onboard-desc'>填一下品种和体重，以后查食物、拍饭碗都更准</Text>
+            <Button
+              className='mh-btn-primary tap-scale'
+              hoverClass='tap-scale-active'
+              hoverStayTime={80}
+              onClick={goNewPet}
+            >开始建档（约 30 秒）</Button>
+          </View>
+        )}
+
+        {noPets && (
+          <View>
+            <View className='mh-section-title'>不想建档也能先查</View>
+            <View className='mh-feat-row'>
+              {QUICK_PETS.map((q) => (
+                <View
+                  key={q.id}
+                  className='mh-feat mh-feat-plain tap-scale'
+                  hoverClass='tap-scale-active'
+                  hoverStayTime={80}
+                  onClick={() => goQuickConsole(q.id)}
+                >
+                  <Text className='tile'>{q.emoji}</Text>
+                  <Text className='name'>{q.name}</Text>
+                  <Text className='desc'>不建档，直接查能不能吃</Text>
+                  <View
+                    className='mh-fast-photo tap-scale'
+                    hoverClass='tap-scale-active'
+                    hoverStayTime={80}
+                    onClick={(e) => { e.stopPropagation(); goQuickPhoto(q.id) }}
+                  >📷 拍照</View>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
         <View>
           <View className='mh-section-title'>快捷服务</View>
-          <View className='mh-grid2'>
-              <View className='mh-quick orange' onClick={goConsole}>
+          {!noPets && (
+            <View className='mh-feat-row'>
+              <View
+                className='mh-feat tap-scale'
+                hoverClass='tap-scale-active'
+                hoverStayTime={80}
+                onClick={goConsole}
+              >
                 <Text className='tile'>🍽️</Text>
-                <View className='mh-quick-txt'>
-                  <Text className='name'>安检操作台</Text>
-                  <Text className='desc'>给毛孩子查食物</Text>
-                </View>
+                <Text className='name'>食物安检</Text>
+                <Text className='desc'>查这顿能不能吃</Text>
               </View>
-              <View className='mh-quick peach' onClick={goHistory}>
-                <Text className='tile'>📋</Text>
-                <View className='mh-quick-txt'>
-                  <Text className='name'>健康档案</Text>
-                  <Text className='desc'>查看安检记录</Text>
-                </View>
-              </View>
-              <View className='mh-quick mint' onClick={goFoods}>
-                <Text className='tile'>🗂️</Text>
-                <View className='mh-quick-txt'>
-                  <Text className='name'>食物库</Text>
-                  <Text className='desc'>查食物和常用药品</Text>
-                </View>
-              </View>
-              <View className='mh-quick mint' onClick={goPhoto}>
+              <View
+                className='mh-feat mh-feat-plain tap-scale'
+                hoverClass='tap-scale-active'
+                hoverStayTime={80}
+                onClick={goPhoto}
+              >
                 <Text className='tile'>📷</Text>
-                <View className='mh-quick-txt'>
-                  <Text className='name'>拍照分析</Text>
-                  <Text className='desc'>拍顿饭看看</Text>
-                </View>
-              </View>
-              <View className='mh-quick cream' onClick={goProfile}>
-                <Text className='tile'>👤</Text>
-                <View className='mh-quick-txt'>
-                  <Text className='name'>个人信息</Text>
-                  <Text className='desc'>我的昵称</Text>
-                </View>
-              </View>
-              <View className='mh-quick mint' onClick={goNewPet}>
-                <Text className='tile'>🐾</Text>
-                <View className='mh-quick-txt'>
-                  <Text className='name'>新建档案</Text>
-                  <Text className='desc'>再添一位宝贝</Text>
-                </View>
-              </View>
-              <View className='mh-quick peach' onClick={goMoments}>
-                <Text className='tile'>💬</Text>
-                <View className='mh-quick-txt'>
-                  <Text className='name'>萌小圈</Text>
-                  <Text className='desc'>分享毛孩子日常</Text>
-                </View>
-              </View>
-              <View className='mh-quick cream' onClick={goMilestones}>
-                <Text className='tile'>📖</Text>
-                <View className='mh-quick-txt'>
-                  <Text className='name'>宠物大事</Text>
-                  <Text className='desc'>记录值得纪念的瞬间</Text>
-                </View>
+                <Text className='name'>拍照看饭</Text>
+                <Text className='desc'>拍碗饭看分析</Text>
               </View>
             </View>
+          )}
+          <View className='mh-mini-row'>
+            {(noPets ? quickItems.slice(0, 1) : quickItems).map((it) => (
+              <View
+                key={it.key}
+                className='mh-mini tap-scale'
+                hoverClass='tap-scale-active'
+                hoverStayTime={80}
+                onClick={it.onClick}
+              >
+                <Text className='icon'>{it.icon}</Text>
+                <Text className='label'>{it.label}</Text>
+              </View>
+            ))}
+          </View>
         </View>
 
-        <View className='mh-section-title'>我的宝贝</View>
+        <View className='mh-section-row mh-pets-head'>
+          <Text className='mh-section-title'>我的宝贝</Text>
+          {pets.length > 0 && (
+            <View
+              className='mh-pets-add tap-scale'
+              hoverClass='tap-scale-active'
+              hoverStayTime={80}
+              onClick={goNewPet}
+            >+ 添加</View>
+          )}
+        </View>
         <View className='mh-hero-stats mh-stats-inline'>
           <Text className='mh-stat'><Text className='num'>{pets.length}</Text> 只宝贝</Text>
-          <Text className='mh-stat'><Text className='num'>{totalChecks}</Text> 次安检</Text>
-          <Text className='mh-stat'><Text className='num'>{safeCount}</Text> 项安全</Text>
+          <Text className='mh-stat mh-stat-wide'>近期安检 <Text className='num'>{totalChecks}</Text> 项</Text>
+          <Text className='mh-stat'><Text className='num'>{safeCount}</Text> 项可以吃</Text>
         </View>
 
         {loading && <SkeletonList rows={3} />}
@@ -379,14 +500,7 @@ export default function PetList () {
           </View>
         )}
 
-        {!loading && !error && pets.length === 0 && (
-          <View className='mh-card mh-empty'>
-            <Text className='paw'>🐾</Text>
-            <Text className='title'>还没有毛孩子档案</Text>
-            <Text className='desc'>三步开始：① 建一个档案 ② 选想喂的食物 ③ 看营养师结论</Text>
-            <Button className='mh-btn-primary' onClick={goNewPet}>+ 新建档案</Button>
-          </View>
-        )}
+        {noPets && <View className='mh-empty-line'>还没有毛孩子档案</View>}
 
         {pets.slice(0, 3).map(renderPet)}
 
@@ -447,7 +561,13 @@ export default function PetList () {
       </View>
 
       {replay && (
-        <ResultSheet record={replay} pet={currentPet} foodMap={foodMap} onClose={() => setReplay(null)} />
+        <ResultSheet
+          record={replay}
+          pet={currentPet}
+          foodMap={foodMap}
+          onClose={() => setReplay(null)}
+          onGoCheck={() => Taro.navigateTo({ url: '/pages/console/index?id=' + currentPet.id })}
+        />
       )}
 
       <ShareSheet

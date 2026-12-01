@@ -1,12 +1,12 @@
 .legal {
   min-height: 100vh;
-  background: #F7FBFB;
+  background: var(--c-bg-page);
   padding: 24px 20px 40px;
   box-sizing: border-box;
 }
 
 .legal-head {
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 20px;
   padding: 20px 18px;
   box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
@@ -16,19 +16,19 @@
   display: block;
   font-size: 19px;
   font-weight: 800;
-  color: #125656;
+  color: var(--c-brand);
 }
 
 .legal-date {
   display: block;
   margin-top: 6px;
   font-size: 12px;
-  color: #8FB5B1;
+  color: var(--c-text-3);
 }
 
 .legal-sec {
   margin-top: 16px;
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 20px;
   padding: 16px 18px;
   box-shadow: 0 6px 16px rgba(18, 86, 86, 0.08);
@@ -38,7 +38,7 @@
   display: block;
   font-size: 15px;
   font-weight: 800;
-  color: #0E4343;
+  color: var(--c-text-1);
 }
 
 .legal-body {
@@ -54,5 +54,5 @@
   margin-top: 24px;
   text-align: center;
   font-size: 12px;
-  color: #8FB5B1;
+  color: var(--c-text-3);
 }

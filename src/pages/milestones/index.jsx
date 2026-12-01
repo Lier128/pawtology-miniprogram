@@ -17,8 +17,18 @@ const fmtDay = (s) => {
   const d = new Date(s + 'T00:00:00')
   const now = new Date()
   const sameYear = d.getFullYear() === now.getFullYear()
-  return (d.getMonth() + 1) + '月' + d.getDate() + '日' + (sameYear ? '' : ' ' + d.getFullYear())
+  const md = (d.getMonth() + 1) + '月' + d.getDate() + '日'
+  // 跨年补上年份，写成「2025年12月1日」，当年只写「12月1日」
+  return sameYear ? md : d.getFullYear() + '年' + md
 }
+
+// v1.3 M7：路由预填参数可能被调用方 encodeURIComponent，解码失败时按原值兜底
+const decodeParam = (v) => {
+  if (!v) return ''
+  try { return decodeURIComponent(v) } catch (e) { return v }
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 const uploadImage = async (tempPath) => {
   if (Taro.cloud) {
@@ -50,6 +60,8 @@ const uploadImage = async (tempPath) => {
 export default function Milestones () {
   const router = Taro.getCurrentInstance().router
   const initialId = router && router.params && router.params.id
+  const prefillTitle = decodeParam(router && router.params && router.params.prefillTitle)
+  const prefillDate = decodeParam(router && router.params && router.params.prefillDate)
   const [pets, setPets] = useState([])
   const [petId, setPetId] = useState(initialId || null)
   const [list, setList] = useState([])
@@ -64,6 +76,7 @@ export default function Milestones () {
   const savingRef = useRef(false)
   const loadedRef = useRef(false)
   const loadSeq = useRef(0)
+  const prefillDoneRef = useRef(false)
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current
@@ -98,6 +111,21 @@ export default function Milestones () {
 
   useEffect(() => { load() }, [load])
   useDidShow(() => { load() })
+
+  // v1.3 M7：从健康档案「去记录」跳进来时自动打开「新增大事」，预填标题/日期；ref 保证只消费一次
+  useEffect(() => {
+    if (prefillDoneRef.current || !prefillTitle) return
+    prefillDoneRef.current = true
+    setEditingId(null)
+    setForm({
+      title: prefillTitle,
+      content: '',
+      eventDate: DATE_RE.test(prefillDate) ? prefillDate : todayStr(),
+      imageUrl: ''
+    })
+    setTempPath('')
+    setShowEdit(true)
+  }, [])
 
   // 按日期分组（云函数已按 event_date 倒序）
   const groups = []

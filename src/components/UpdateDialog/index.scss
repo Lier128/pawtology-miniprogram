@@ -10,7 +10,7 @@
 
 .ud-card {
   width: 300px;
-  background: #FFFFFF;
+  background: var(--c-bg-card);
   border-radius: 24px;
   padding: 24px 20px 18px;
   box-shadow: 0 12px 32px rgba(18, 86, 86, 0.25);
@@ -22,8 +22,8 @@
 .ud-badge {
   font-size: 12px;
   font-weight: 700;
-  color: #187373;
-  background: #E9F8F8;
+  color: var(--c-brand-mid);
+  background: var(--c-brand-soft);
   border-radius: 999px;
   padding: 4px 12px;
 }
@@ -32,13 +32,13 @@
   margin-top: 12px;
   font-size: 18px;
   font-weight: 800;
-  color: #125656;
+  color: var(--c-brand);
 }
 
 .ud-sub {
   margin-top: 4px;
   font-size: 12px;
-  color: #8FB5B1;
+  color: var(--c-text-3);
 }
 
 .ud-notes {
@@ -60,8 +60,8 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #EDF7F1;
-  color: #1F8A58;
+  background: var(--c-safe-bg);
+  color: var(--c-safe);
   font-size: 11px;
   text-align: center;
   line-height: 18px;
@@ -70,7 +70,7 @@
 
 .ud-note-text {
   font-size: 13px;
-  color: #0E4343;
+  color: var(--c-text-1);
   line-height: 1.5;
 }
 
@@ -80,8 +80,8 @@
   height: 44px;
   line-height: 44px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #F0813D, #E8722A);
-  color: #FFF;
+  background: var(--c-accent-grad);
+  color: var(--c-bg-card);
   font-size: 15px;
   font-weight: 800;
   text-align: center;
@@ -91,5 +91,5 @@
 .ud-skip {
   margin-top: 10px;
   font-size: 12px;
-  color: #8FB5B1;
+  color: var(--c-text-3);
 }
