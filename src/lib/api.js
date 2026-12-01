@@ -38,7 +38,8 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
 const normalizePet = (p) => ({
   ...p,
   diseases: arr(p && p.diseases),
-  personality: arr(p && p.personality)
+  personality: arr(p && p.personality),
+  allergies: arr(p && p.allergies)
 })
 
 const normalizeHistory = (h) => ({
@@ -58,6 +59,15 @@ const rest = {
   },
   updatePet: async (id, input) => {
     const d = await request({ url: '/rest/v1/pets?id=eq.' + id, method: 'PATCH', data: input, header: { Prefer: 'return=representation' } })
+    return Array.isArray(d) ? d[0] : d
+  },
+  updatePetAllergies: async (petId, allergies) => {
+    const d = await request({
+      url: '/rest/v1/pets?id=eq.' + petId,
+      method: 'PATCH',
+      data: { allergies: arr(allergies) },
+      header: { Prefer: 'return=representation' }
+    })
     return Array.isArray(d) ? d[0] : d
   },
   deletePet: async (id) => {
@@ -87,6 +97,7 @@ const cloudApi = {
   updatePet: (id, input) => cloudCall('data', { op: 'updatePet', id, input }),
   deletePet: (id) => cloudCall('data', { op: 'deletePet', id }),
   addHistory: (petId, foodNames, results, kind) => cloudCall('data', { op: 'addHistory', petId, foodNames, results, kind: kind || 'check' }),
+  updatePetAllergies: (petId, allergies) => cloudCall('data', { op: 'updatePetAllergies', petId, allergies }),
   updateProfile: (input) => cloudCall('data', { op: 'updateProfile', input }),
   getPosts: () => cloudCall('content-check', { op: 'getPosts' }),
   createPost: (content, imageUrl, circleId) => cloudCall('content-check', { op: 'createPost', content, imageUrl, circleId }),
@@ -105,6 +116,8 @@ const cloudApi = {
   getPost: (postId) => cloudCall('content-check', { op: 'getPost', postId }),
   getReminders: (petId) => cloudCall('data', { op: 'getReminders', petId }),
   addReminder: (petId, input) => cloudCall('data', { op: 'addReminder', petId, ...input }),
+  completeReminder: (id, lastDate) => cloudCall('data', { op: 'completeReminder', id, lastDate }),
+  setReminderNotify: (id, enabled) => cloudCall('data', { op: 'setReminderNotify', id, enabled }),
   deleteReminder: (id) => cloudCall('data', { op: 'deleteReminder', id }),
   getMilestones: (petId) => cloudCall('data', { op: 'getMilestones', petId }),
   addMilestone: (petId, input) => cloudCall('data', { op: 'addMilestone', petId, ...input }),
@@ -172,7 +185,28 @@ export async function addComment (postId, content) { const r = await cloudApi.ad
 export function getPost (postId) { return cloudApi.getPost(postId) }
 export function getReminders (petId) { return useCloud() ? cloudApi.getReminders(petId) : Promise.resolve([]) }
 export async function addReminder (petId, input) { const r = await cloudApi.addReminder(petId, input); cacheClear('cache.dashboard'); return r }
+export async function completeReminder (id, lastDate) {
+  // 提醒只存在于云端（游客模式没有提醒），游客下静默返回 null
+  if (!useCloud()) return null
+  const r = await cloudApi.completeReminder(id, lastDate)
+  cacheClear('cache.dashboard')
+  return r
+}
 export async function deleteReminder (id) { const r = await cloudApi.deleteReminder(id); cacheClear('cache.dashboard'); return r }
+// 订阅消息开关：用户同意/关闭订阅后回写 reminders.notify_enabled（游客模式没有提醒，静默返回 null）
+export async function setReminderNotify (id, enabled) {
+  if (!useCloud()) return null
+  const r = await cloudApi.setReminderNotify(id, !!enabled)
+  cacheClear('cache.dashboard')
+  return r
+}
+// 专属忌口：写回 pets.allergies（数组），返回更新后的 pet
+export async function updatePetAllergies (petId, allergies) {
+  const list = Array.isArray(allergies) ? allergies : []
+  const r = await (useCloud() ? cloudApi.updatePetAllergies(petId, list) : rest.updatePetAllergies(petId, list))
+  cacheClear('cache.pets', 'cache.dashboard')
+  return r
+}
 export function getMilestones (petId) { return cacheGet('cache.milestones.' + petId, () => cloudApi.getMilestones(petId)) }
 export async function addMilestone (petId, input) { const r = await cloudApi.addMilestone(petId, input); cacheClear('cache.milestones.' + petId); return r }
 export async function updateMilestone (id, input) { const r = await cloudApi.updateMilestone(id, input); if (r && r.pet_id) cacheClear('cache.milestones.' + r.pet_id); return r }

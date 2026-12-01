@@ -1,6 +1,99 @@
+/* ============================================================================
+   全局设计令牌（评审《UI/UX、色彩、动效与文案综合改造方案》二、色彩体系收口）
+   页面/组件样式一律引用 var(--c-*)，不再散落硬编码色值。
+   注意：变量定义在 page（小程序根节点）上；html/body 那组是 H5/网页端兜底，
+   微信小程序里 body/html 不存在，不会命中，也不影响小程序。
+   ============================================================================ */
+
+@mixin c-tokens {
+  /* 品牌主色 */
+  --c-brand: #125656;            /* 导航栏、大标题、主文字 (8.4:1) */
+  --c-brand-mid: #187373;        /* 链接、选中态、强调标签 (5.6:1) */
+  --c-brand-soft: #E9F8F8;       /* 浅青胶囊 / 图标底色 */
+
+  /* 行动主色（仅用于核心 CTA 与重点数字） */
+  --c-accent: #D95D1E;
+  --c-accent-grad: linear-gradient(135deg, #E8722A, #D45618);
+  --c-accent-soft: #FFF1E6;
+
+  /* 中性文字与背景 */
+  --c-text-1: #0F3D3D;           /* 一级标题 / 正文 */
+  --c-text-2: #4A6E6E;           /* 二级说明文字 (5.28:1) */
+  --c-text-3: #5B7D7D;           /* 时间戳 / 免责声明 (4.24:1) */
+  --c-bg-page: #F5F9F9;          /* 全局页面底色 */
+  --c-bg-card: #FFFFFF;          /* 卡片背景 */
+  --c-border: #E3EEEE;           /* 统一分割线与描边 */
+
+  /* 红黄绿三档语义色（文字对比度均 > 5.0:1） */
+  --c-danger: #C42B2B;
+  --c-danger-bg: #FEF0EC;
+  --c-warn: #9A5B0C;
+  --c-warn-bg: #FFF7E8;
+  --c-safe: #177245;
+  --c-safe-bg: #EDF7F1;
+}
+
 page {
-  background: #F7FBFB;
-  color: #125656;
+  @include c-tokens;
+  background: var(--c-bg-page);
+  color: var(--c-text-1);
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* H5/网页端兜底（小程序端忽略） */
+html,
+body {
+  @include c-tokens;
+  background: var(--c-bg-page);
+  color: var(--c-text-1);
+}
+
+/* ============================================================================
+   三、1 通用按压反馈（tap feedback）
+   用法：className 里加 tap-scale + hoverClass='tap-scale-active' hoverStayTime={80}
+   仅动画 transform / opacity，时长 140ms，不阻塞操作。
+   ============================================================================ */
+
+.tap-scale {
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.tap-scale-active {
+  transform: scale(0.97);
+  opacity: 0.9;
+}
+
+/* ============================================================================
+   三、2/3/4 通用动效关键帧（页面 scss 直接 animation-name 引用）
+   ============================================================================ */
+
+/* 遮罩淡入 180ms ease-out */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 底部抽屉上滑 240ms cubic-bezier(0.22, 1, 0.36, 1) */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 居中弹窗微缩放 200ms */
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* 结果条目错峰淡入上移（每项 40ms 延迟，最多前 6 项） */
+@keyframes fadeUpSmall {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 建档步骤切换 200ms */
+@keyframes stepFadeIn {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
 }

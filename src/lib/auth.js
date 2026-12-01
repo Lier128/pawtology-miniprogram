@@ -32,11 +32,13 @@ export function currentUserId () {
 }
 
 // 微信账号体系：登录成功使用独立档案；失败/未开通云开发时保持游客模式（共享档案库）
-export async function ensureLogin () {
+// force: 用户主动点「点此微信登录」时传 true，跳过「一次会话只尝试一次」的短路，重新调一次云函数
+export async function ensureLogin ({ force = false } = {}) {
   const existing = getUser()
   if (existing && existing.user_id && existing.user_id !== FIXED_USER_ID) return existing
-  // 游客模式：一次会话内只尝试一次登录，避免每次进页面都触发云函数
-  if (loginAttempted) return getUser() || null
+  // 游客模式：一次会话内只自动尝试一次登录，避免每次进页面都触发云函数
+  if (!force && loginAttempted) return getUser() || null
+  // 每次真正发起尝试都重新标记，force 重试后仍回到「一次会话只自动尝试一次」的原逻辑
   loginAttempted = true
   try {
     if (!Taro.cloud) return null
