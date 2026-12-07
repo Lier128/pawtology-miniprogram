@@ -12,8 +12,10 @@ function commonHeader (extra = {}) {
   }
 }
 
+// 支持两种调用方式：request('/rest/v1/pets?...') 与 request({ url, method, data, header })
 export function request (options = {}) {
-  const { url, method = 'GET', data, header = {} } = options
+  const opts = typeof options === 'string' ? { url: options } : (options || {})
+  const { url, method = 'GET', data, header = {} } = opts
   return new Promise((resolve, reject) => {
     Taro.request({
       url: /^https?:\/\//.test(url) ? url : BASE + url,

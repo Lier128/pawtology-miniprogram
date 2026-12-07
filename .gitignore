@@ -6,7 +6,7 @@ dist
 .eslintcache
 .DS_Store
 *.log
-deliverables/*.mp4
+docs/ui-review-*.zip
 src/config/env.js
 cloudfunctions/*/config.json
 cloudbaserc.json

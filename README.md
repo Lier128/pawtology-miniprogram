@@ -25,6 +25,12 @@
   <img src="https://img.shields.io/badge/version-1.2.0-E8722A" alt="version" />
 </p>
 
+<p align="center">
+  <a href="https://lier128.github.io/pawtology-miniprogram/">🌐 在线体验（H5）</a> ·
+  <a href="https://github.com/Lier128/pawtology-miniprogram">代码仓库</a> ·
+  <a href="deliverables/提交材料.md">比赛提交材料</a>
+</p>
+
 > ✅ **后端服务状态（2026-11-30 已恢复）**：旧 Supabase 账号不可用，已用新账号在**新加坡区新建项目** `kvavcqttfbfmnhqijjoq`，库结构、118 条食物数据、6 个云函数均已重建并实测通过；客户端配置与云函数环境变量已切换。恢复过程记录见 **[docs/恢复方案.md](docs/恢复方案.md)**。
 >
 > ⚠️ 注意：微信云开发环境 `cloudbase-d8gvo1neqa0a6201f` 的**到期时间为 2026-12-10**，需在此前续费。
@@ -222,6 +228,7 @@ tcb fn deploy wxacode        -e <云环境ID> --force
 | 8 | `reports-2026-08-19.sql` | 举报表 + `posts.report_count` |
 | 9 | `001-foods-seed.sql` | 食物库初始数据（118 条，含 18 项核心黑名单标记） |
 | 10 | `002-grants.sql` | 为 anon / authenticated / service_role 补齐表权限（新项目必需） |
+| 11 | `003-v1.2-upgrade.sql` | v1.2：`pets.allergies` 专属忌口 + 提醒推送字段与推送流水表 |
 
 > 已实测：从空库按上述顺序执行后，游客可直连读写自己的档案，云函数可读写全部表（service_role）。
 
@@ -272,7 +279,7 @@ tcb fn deploy wxacode        -e <云环境ID> --force
 - [ ] **小程序需要重新上传并发布新版本**：`src/config/env.js` 是打包进客户端的，旧线上版本仍指向旧库（游客模式会失败）
 - [ ] **微信云开发环境 2026-12-10 到期**，需续费
 - [ ] 旧数据（用户/宠物/记录/动态）未迁移，新库从空数据开始
-- [ ] GitHub 旧账号已弃用，需新建仓库（本地历史完整）
+- [x] ~~GitHub 旧账号弃用~~ → 已新建公开仓库 [Lier128/pawtology-miniprogram](https://github.com/Lier128/pawtology-miniprogram)，完整提交历史已推送
 - [ ] 提审材料：备案、服务类目、真机验收（见 `docs/提审材料.md`）
 - [ ] `src/pages/topic/` 为已下线功能的遗留页面
 - [ ] README 截图为早期版本
