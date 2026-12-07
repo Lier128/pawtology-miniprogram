@@ -1,6 +1,9 @@
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
+// 云函数出口偶发 IPv6 不可达：优先 IPv4，避免 fetch failed
+try { require('dns').setDefaultResultOrder('ipv4first') } catch (e) {}
+
 const SENSITIVE_RULES = require('./sensitive')
 
 const FIXED_USER_ID = '00000000-0000-0000-0000-000000000000'
@@ -22,22 +25,34 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 去掉易混的 0/O/1/I
 const CODE_LEN = 6
 
 async function supabase (path, options = {}) {
-  const res = await fetch(SUPABASE_URL + path, {
-    method: options.method || 'GET',
-    headers: {
-      apikey: SERVICE_KEY,
-      Authorization: 'Bearer ' + SERVICE_KEY,
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    },
-    body: options.body ? JSON.stringify(options.body) : undefined
-  })
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '')
-    throw new Error('DB HTTP ' + res.status + ' ' + detail.slice(0, 160))
+  let lastErr
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(SUPABASE_URL + path, {
+        method: options.method || 'GET',
+        headers: {
+          apikey: SERVICE_KEY,
+          Authorization: 'Bearer ' + SERVICE_KEY,
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined
+      })
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '')
+        throw new Error('DB HTTP ' + res.status + ' ' + detail.slice(0, 160))
+      }
+      if (res.status === 204) return null
+      return res.json()
+    } catch (e) {
+      lastErr = e
+      if (String(e && e.message).indexOf('DB HTTP') === 0) throw e
+      const cause = e && e.cause ? (e.cause.code || e.cause.message || '') : ''
+      console.log('[content-check] fetch attempt ' + attempt + ' failed: ' + (e && e.message) + ' cause=' + cause)
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 300 * attempt))
+    }
   }
-  if (res.status === 204) return null
-  return res.json()
+  throw lastErr
 }
 
 // 本地敏感词硬校验：命中返回违规分类，未命中返回空串

@@ -37,7 +37,8 @@ const config = {
     }
   },
   h5: {
-    publicPath: '/',
+    // 默认部署在根路径；GitHub Pages 等子路径部署时通过 TARO_PUBLIC_PATH 覆盖
+    publicPath: process.env.TARO_PUBLIC_PATH || '/',
     staticDirectory: 'static',
     postcss: {
       autoprefixer: { enable: true, config: {} },
